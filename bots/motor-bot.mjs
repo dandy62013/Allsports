@@ -18,7 +18,7 @@ const [pRows,rRows]=await Promise.all([
  json(SUPABASE_URL+"/rest/v1/replies?select=id,post_id,content,created_at&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=3000",{headers:auth})
 ]);
 const posts=Array.isArray(pRows)?pRows:[],replies=Array.isArray(rRows)?rRows:[];
-const now=Date.now(),from=new Date(now-14*86400000),to=new Date(now+190*86400000);
+const now=Date.now(),from=new Date(now-60*86400000),to=new Date(now+190*86400000);
 const madridDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const madridTime=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,dateStyle:"full",timeStyle:"short"});
 const kickoffLabel=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).replace(",", " ·");
@@ -53,7 +53,9 @@ async function runMoto(){
  if(!season?.id)throw new Error("La API de MotoGP no ha devuelto la temporada actual.");
  const pair=await Promise.all([json(base+"/results/events?seasonUuid="+encodeURIComponent(season.id),{headers:h}),json(base+"/results/categories?seasonUuid="+encodeURIComponent(season.id),{headers:h})]);
  const events=Array.isArray(pair[0])?pair[0]:[],categories=Array.isArray(pair[1])?pair[1]:[];
- const category=categories.find(x=>String(x.name||"").toLowerCase().includes(CONFIG.category.toLowerCase()));
+ const normCategory=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const wanted=normCategory(CONFIG.category);
+ const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
  if(!category?.id)throw new Error("No se encontró la categoría "+CONFIG.category+".");
  let created=0,grids=0,results=0,standings=0;
  for(const ev of events){
@@ -63,10 +65,9 @@ async function runMoto(){
   if(!Array.isArray(ss)||!ss.length)continue;
   const apiOrdered=ss.filter(x=>x.date).sort((a,b)=>new Date(a.date)-new Date(b.date));if(!apiOrdered.length)continue;
   const venue=ev.circuit?.name||ev.circuit_name||"Circuito por confirmar",country=ev.country?.name||"",title=ev.sponsored_name||ev.name||ev.short_name||"Gran Premio";
-  const isValencia=/valencia/i.test(title)||/ricardo tormo/i.test(venue);
-  const ordered=isValencia?[]:apiOrdered;
-  const start=isValencia?"2026-11-27T00:00:00+01:00":ordered[0].date;
-  const end=isValencia?"2026-11-29T23:59:00+01:00":ordered[ordered.length-1].date;
+  const ordered=apiOrdered;
+  const start=ordered[0].date;
+  const end=ordered[ordered.length-1].date;
   if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const key=String(eventId)+"-"+String(category.id);let post=findPost(key);
   const firstTime=new Date(start).getTime();
@@ -77,7 +78,7 @@ async function runMoto(){
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
-  if(isValencia)continue;
+  // Procesar también el Gran Premio de Valencia, sin excluirlo por el nombre del circuito.
   const grid=await json(base+"/results/event/"+encodeURIComponent(eventId)+"/category/"+encodeURIComponent(category.id)+"/grid",{headers:h}).catch(()=>null);
   if(Array.isArray(grid)&&grid.length){
    const lines=fmtRows(grid.sort((a,b)=>(a.qualifying_position||999)-(b.qualifying_position||999)),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.qualifying_position||x.position||"—")+". "+(x.rider?.number||x.number||"")+" "+rider+(x.qualifying_time?" · "+x.qualifying_time:"")});
@@ -105,8 +106,8 @@ async function runF1(){
  const boards=await Promise.all([...months].map(m=>json(base+"/scoreboard?dates="+m).catch(e=>{console.log("Calendario F1 no disponible:",m,e.message);return null})));
  const events=[...new Map(boards.flatMap(b=>Array.isArray(b?.events)?b.events:[]).map(e=>[String(e.id),e])).values()];
  let created=0,grids=0,results=0,standings=0;
- const label=c=>[c?.type?.text,c?.type?.abbreviation,c?.type?.name].filter(Boolean).join(" ");
- const state=c=>c?.status?.type?.state||(c?.status?.type?.completed?"post":"");
+ const label=c=>[c?.type?.text,c?.type?.abbreviation,c?.type?.name,c?.name,c?.shortName].filter(Boolean).join(" ");
+ const state=c=>{const s=c?.status?.type||{};return s.completed===true||s.state==="post"||/final|complete|completed/i.test((s.description||"")+" "+(s.name||""))?"post":(s.state||"");};
  for(const e of events){
   const competitions=e.competitions||[],comp=competitions[0],date=e.date||comp?.date;if(!date||!dateWithin(date))continue;
   const venue=comp?.venue?.fullName||e.venue?.fullName||"Circuito por confirmar",address=comp?.venue?.address||{},country=address.country||"",title=e.name||e.shortName||"Gran Premio";
@@ -117,8 +118,8 @@ async function runF1(){
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
-  const qualifyingComp=competitions.find(c=>/qualif/i.test(label(c)));
-  const raceComp=competitions.find(c=>/\brace\b|^rac$/i.test(label(c)));
+  const qualifyingComp=competitions.find(c=>/qualif|quali/i.test(label(c)));
+  const raceComp=competitions.find(c=>/\brace\b|^rac$|carrera|grand prix/i.test(label(c)));
   if(qualifyingComp&&state(qualifyingComp)==="post"){
    const qRows=qualifyingComp.competitors||[];
    const grid=fmtRows([...qRows].sort((a,b)=>(a.order||a.position||999)-(b.order||b.position||999)),x=>{const name=x.athlete?.displayName||x.driver?.displayName||x.team?.displayName||x.displayName;if(!name)return null;return (x.order||x.position||"—")+". "+name});
