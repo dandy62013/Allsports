@@ -34,7 +34,7 @@ async function runRankings(tour){
  const old=matching[0]||null,duplicates=matching.slice(1);
  const data=await json("https://site.api.espn.com/apis/site/v2/sports/tennis/"+tour.toLowerCase()+"/rankings");
  const groups=Array.isArray(data?.rankings)?data.rankings:[],rankGroup=groups.find(x=>/singles|individual/i.test(x.name||x.type||""))||groups[0],rows=rankGroup?.ranks||rankGroup?.athletes||rankGroup?.entries||data?.ranks||data?.athletes||[];
- const sorted=[...rows].sort((a,b)=>(a.current??a.rank??a.position??999)-(b.current??b.rank??b.position??999)).slice(0,40);
+ const sorted=[...rows].sort((a,b)=>(a.current??a.rank??a.position??999)-(b.current??b.rank??b.position??999)).slice(0,100);
  if(sorted.length<40)throw new Error("ESPN solo ha devuelto "+sorted.length+" puestos del ranking "+tour+"; no publico una lista incompleta.");
  const oldMarker=(old?.content||"").match(/\[\[ASTENIS:RANKING:(?:ATP|WTA):(\d{8})\]\]/);
  const oldDate=oldMarker?new Date(oldMarker[1].slice(0,4)+"-"+oldMarker[1].slice(4,6)+"-"+oldMarker[1].slice(6,8)+"T12:00:00Z").getTime():0;
@@ -53,15 +53,15 @@ async function runRankings(tour){
   return {pos,name:cleanName,points,movement};
  });
  const title="🎾 RANKING "+tour+" | "+new Date(rankingDate).toLocaleDateString("es-ES",{timeZone:ZONE});
- let selected=entries.slice(0,40);
- let body=[marker("RANKING",tour,stamp),"Clasificación mundial individual · Top 40",...selected.map(x=>x.pos+"|"+x.name+"|"+Math.round(x.points)+"|"+x.movement)].join("\n");
+ let selected=entries.slice(0,100);
+ let body=[marker("RANKING",tour,stamp),"Clasificación mundial individual · Top 100",...selected.map(x=>x.pos+"|"+x.name+"|"+Math.round(x.points)+"|"+x.movement)].join("\n");
  let content=title+"\n"+body+"\n\n"+FOOTER;
- if(content.length>1000){
-  selected=entries.slice(0,20);
-  body=[marker("RANKING",tour,stamp),"Clasificación mundial individual · Top 20",...selected.map(x=>x.pos+"|"+x.name+"|"+Math.round(x.points)+"|"+x.movement)].join("\n");
+ if(content.length>9000){
+  selected=entries.slice(0,40);
+  body=[marker("RANKING",tour,stamp),"Clasificación mundial individual · Top 40",...selected.map(x=>x.pos+"|"+x.name+"|"+Math.round(x.points)+"|"+x.movement)].join("\n");
   content=title+"\n"+body+"\n\n"+FOOTER;
  }
- if(content.length>1000)throw new Error(tour+": el ranking supera el límite de 1000 caracteres incluso con Top 20.");
+ if(content.length>9000)throw new Error(tour+": el ranking supera el límite de publicación incluso con Top 40.");
  if(old){
   const oldReplies=replies.filter(r=>r.post_id===old.id);
   if(oldReplies.length){
