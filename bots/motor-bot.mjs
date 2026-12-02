@@ -14,7 +14,7 @@ const auth={Authorization:"Bearer "+session.access_token};
 await json(SUPABASE_URL+"/rest/v1/profiles?id=eq."+userId,{method:"PATCH",headers:{...auth,Prefer:"return=minimal"},body:JSON.stringify({username:"Informador"})}).catch(()=>{});
 const since=new Date(Date.now()-180*86400000).toISOString();
 const [pRows,rRows]=await Promise.all([
- json(SUPABASE_URL+"/rest/v1/posts?select=id,content,link_url,created_at,subforum&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=1000",{headers:auth}),
+ json(SUPABASE_URL+"/rest/v1/posts?select=id,content,link_url,created_at,subforum&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&subforum=eq."+encodeURIComponent(CONFIG.subforum)+"&order=created_at.desc&limit=3000",{headers:auth}),
  json(SUPABASE_URL+"/rest/v1/replies?select=id,post_id,content,created_at&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=3000",{headers:auth})
 ]);
 const posts=Array.isArray(pRows)?pRows:[],replies=Array.isArray(rRows)?rRows:[];
@@ -60,7 +60,6 @@ async function runMoto(){
   const events=Array.isArray(pair[0])?pair[0]:(Array.isArray(pair[0]?.events)?pair[0].events:[]);
   const categories=Array.isArray(pair[1])?pair[1]:(Array.isArray(pair[1]?.categories)?pair[1].categories:(Array.isArray(pair[1]?.data)?pair[1].data:[]));
   const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
-  console.log("MotoGP API temporada:",JSON.stringify({year:candidate.year,current:candidate.current,categories:categories.map(x=>x.name||x.short_name||x.abbreviation),events:events.length,matched:Boolean(category),eventDates:Number(candidate.year)===2026?events.map(e=>({name:e.name||e.sponsored_name,date:e.date,startDate:e.startDate,endDate:e.endDate})):undefined}));
   if(category?.id)sources.push({season:candidate,events,category});
  }
  if(!sources.length)throw new Error("No se encontró la categoría "+CONFIG.category+" en las últimas temporadas de MotoGP.");
@@ -92,14 +91,12 @@ async function runMoto(){
   const eventId=ev.id||ev.event_id||ev.toad_api_uuid;if(!eventId)continue;
   const eventUuid=eventId;
   const ss=sessionCache.has(String(eventId))?sessionCache.get(String(eventId)):await json(base+"/results/sessions?eventUuid="+encodeURIComponent(eventUuid)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h});
-  if(!Array.isArray(ss)||!ss.length){if(Number(season.year)===2026)console.log("Moto evento sin sesiones:",CONFIG.category,ev.name||ev.sponsored_name,eventId);continue;}
   const apiOrdered=ss.filter(x=>x.date).sort((a,b)=>new Date(a.date)-new Date(b.date));if(!apiOrdered.length)continue;
   const venue=ev.circuit?.name||ev.circuit_name||"Circuito por confirmar",country=ev.country?.name||"",title=ev.sponsored_name||ev.name||ev.short_name||"Gran Premio";
   const ordered=apiOrdered;
   const start=ordered[0].date;
   const end=ordered[ordered.length-1].date;
   const key=String(eventId)+"-"+String(category.id);let post=findPost(key,title);
-  if(new Date(end).getTime()>=from.getTime())console.log("Moto evento cercano:",JSON.stringify({category:CONFIG.category,season:season.year,title,start,end,threadFound:Boolean(post),sessionTypes:ordered.map(x=>x.type||x.name)}));
   if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const firstTime=new Date(start).getTime();
   if(!post&&firstTime-now<=8*86400000&&firstTime>=now-86400000){
@@ -133,7 +130,6 @@ async function runF1(){
  const months=new Set();for(let d=new Date(from);d<=to;d.setUTCDate(d.getUTCDate()+1))months.add(madridDate(d).replaceAll("-","").slice(0,6));
  const boards=await Promise.all([...months].map(m=>json(base+"/scoreboard?dates="+m).catch(e=>{console.log("Calendario F1 no disponible:",m,e.message);return null})));
  const events=[...new Map(boards.flatMap(b=>Array.isArray(b?.events)?b.events:[]).map(e=>[String(e.id),e])).values()];
- console.log("F1 API diagnóstico:",JSON.stringify({boards:boards.filter(Boolean).length,events:events.length,sample:events.slice(-3).map(e=>({name:e.name,date:e.date,competitions:(e.competitions||[]).map(c=>({name:c.name,type:c.type?.text||c.type?.name||c.type?.abbreviation,state:c.status?.type?.state,completed:c.status?.type?.completed}))}))}));
  let created=0,grids=0,results=0,standings=0;
  const label=c=>[c?.type?.text,c?.type?.abbreviation,c?.type?.name,c?.name,c?.shortName].filter(Boolean).join(" ");
  const state=c=>{const s=c?.status?.type||{};return s.completed===true||s.state==="post"||/final|complete|completed/i.test((s.description||"")+" "+(s.name||""))?"post":(s.state||"");};
@@ -141,7 +137,6 @@ async function runF1(){
   const competitions=e.competitions||[],comp=competitions[0],date=e.date||comp?.date;if(!date||!dateWithin(date))continue;
   const venue=comp?.venue?.fullName||e.venue?.fullName||"Circuito por confirmar",address=comp?.venue?.address||{},country=address.country||"",title=e.name||e.shortName||"Gran Premio";
   const key=String(e.id);let post=findPost(key);
-  console.log("F1 evento:",JSON.stringify({name:e.name,date,threadFound:Boolean(post),sessions:competitions.map(x=>label(x)),raceState:state(competitions.find(x=>/\\brace\\b|^rac$|carrera|grand prix/i.test(label(x))))}));
   if(!post&&new Date(date).getTime()-now<=5*86400000&&new Date(date).getTime()>=now-86400000){
    const schedule=competitions.map(c=>(label(c)||"SESIÓN")+" | "+madridTime(c.date||date)).join("\n");
    const id=await createThread(key,title,venue,country,date,comp?.date||date,schedule,"https://www.espn.com/racing/");
@@ -158,7 +153,6 @@ async function runF1(){
   if(raceComp&&state(raceComp)==="post"){
    const summary=await json(base+"/summary?event="+encodeURIComponent(e.id)).catch(()=>null);
    const summaryRace=(summary?.competitions||[]).find(c=>/\brace\b|^rac$|carrera|grand prix/i.test(label(c)));
-   console.log("F1 datos carrera:",JSON.stringify({event:e.name,raceLabel:label(raceComp),raceState:state(raceComp),raceCompetitors:raceComp.competitors?.length||0,summaryKeys:Object.keys(summary||{}),summaryCompetitions:(summary?.competitions||[]).map(c=>({label:label(c),competitors:c.competitors?.length||0})),summaryRace:Boolean(summaryRace)}));
    const competitors=raceComp.competitors?.length?raceComp.competitors:(summaryRace?.competitors||[]);
    const ordered=[...competitors].sort((a,b)=>(a.order||a.position||999)-(b.order||b.position||999));
    const result=fmtRows(ordered,x=>{const name=x.athlete?.displayName||x.driver?.displayName||x.team?.displayName||x.displayName;if(!name)return null;return (x.order||x.position||"—")+". "+name+(x.score?" · "+x.score:"")});
