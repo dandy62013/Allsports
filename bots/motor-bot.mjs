@@ -91,6 +91,7 @@ async function runMoto(){
   const eventId=ev.id||ev.event_id||ev.toad_api_uuid;if(!eventId)continue;
   const eventUuid=eventId;
   const ss=sessionCache.has(String(eventId))?sessionCache.get(String(eventId)):await json(base+"/results/sessions?eventUuid="+encodeURIComponent(eventUuid)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h});
+  if(!Array.isArray(ss)||!ss.length)continue;
   const apiOrdered=ss.filter(x=>x.date).sort((a,b)=>new Date(a.date)-new Date(b.date));if(!apiOrdered.length)continue;
   const venue=ev.circuit?.name||ev.circuit_name||"Circuito por confirmar",country=ev.country?.name||"",title=ev.sponsored_name||ev.name||ev.short_name||"Gran Premio";
   const ordered=apiOrdered;
