@@ -13,11 +13,14 @@ const userId=session.user?.id;if(!session.access_token||!userId)throw new Error(
 const auth={Authorization:"Bearer "+session.access_token};
 await json(SUPABASE_URL+"/rest/v1/profiles?id=eq."+userId,{method:"PATCH",headers:{...auth,Prefer:"return=minimal"},body:JSON.stringify({username:"Informador"})}).catch(()=>{});
 const since=new Date(Date.now()-180*86400000).toISOString();
-const [pRows,rRows]=await Promise.all([
- json(SUPABASE_URL+"/rest/v1/posts?select=id,content,link_url,created_at,subforum&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=3000",{headers:auth}),
- json(SUPABASE_URL+"/rest/v1/replies?select=id,post_id,content,created_at&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=3000",{headers:auth})
+const offsets=[0,1000,2000,3000,4000];
+const postUrl=SUPABASE_URL+"/rest/v1/posts?select=id,content,link_url,created_at,subforum&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=1000";
+const replyUrl=SUPABASE_URL+"/rest/v1/replies?select=id,post_id,content,created_at&user_id=eq."+userId+"&created_at=gte."+encodeURIComponent(since)+"&order=created_at.desc&limit=1000";
+const [postPages,replyPages]=await Promise.all([
+ Promise.all(offsets.map(offset=>json(postUrl+"&offset="+offset,{headers:auth}))),
+ Promise.all(offsets.map(offset=>json(replyUrl+"&offset="+offset,{headers:auth})))
 ]);
-const posts=Array.isArray(pRows)?pRows:[],replies=Array.isArray(rRows)?rRows:[];
+const posts=postPages.flatMap(page=>Array.isArray(page)?page:[]),replies=replyPages.flatMap(page=>Array.isArray(page)?page:[]);
 const now=Date.now(),from=new Date(now-60*86400000),to=new Date(now+190*86400000);
 const madridDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 const madridTime=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,dateStyle:"full",timeStyle:"short"});
