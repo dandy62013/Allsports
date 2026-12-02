@@ -6,6 +6,7 @@ on:
       - "bots/motor-bot.mjs"
       - "bots/tennis-bot.mjs"
       - "bots/transfers-bot.mjs"
+      - "bots/primera-bot.mjs"
       - ".github/workflows/allsports-bots.yml"
   workflow_dispatch:
   schedule:
@@ -70,9 +71,8 @@ jobs:
 
   primera:
     needs: validate
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
