@@ -75,8 +75,9 @@ async function runMoto(){
   const ordered=apiOrdered;
   const start=ordered[0].date;
   const end=ordered[ordered.length-1].date;
-  if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const key=String(eventId)+"-"+String(category.id);let post=findPost(key);
+  if(new Date(end).getTime()>=from.getTime())console.log("Moto evento cercano:",JSON.stringify({category:CONFIG.category,season:season.year,title,start,end,threadFound:Boolean(post),sessionTypes:ordered.map(x=>x.type||x.name)}));
+  if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const firstTime=new Date(start).getTime();
   if(!post&&firstTime-now<=8*86400000&&firstTime>=now-86400000){
    const schedule=isValencia?"Los horarios oficiales detallados se publicarán cuando MotoGP los confirme.":ordered.map(s=>(s.type||"SESIÓN")+" | "+madridTime(s.date)).join("\n");
@@ -144,6 +145,7 @@ async function runF1(){
    const result=fmtRows(ordered,x=>{const name=x.athlete?.displayName||x.driver?.displayName||x.team?.displayName||x.displayName;if(!name)return null;return (x.order||x.position||"—")+". "+name+(x.score?" · "+x.score:"")});
    if(result.length&&await addReply(post.id,"RESULTADO",key,"RESULTADO FINAL",result,true))results++;
    const st=await json(base+"/standings").catch(()=>null),entries=st?.children||st?.standings?.entries||st?.standings||[];
+   console.log("F1 clasificación API:",JSON.stringify({keys:Object.keys(st||{}),children:Array.isArray(st?.children)?st.children.length:0,entries:Array.isArray(st?.standings?.entries)?st.standings.entries.length:0,standingsType:Array.isArray(st?.standings)?"array":typeof st?.standings}));
    const lines=fmtRows((Array.isArray(entries)?entries:[]).slice(0,25),x=>{const a=x.athlete||x.driver||x.team||{},name=a.displayName||a.fullName||x.displayName;if(!name)return null;const stat=x.stats?.find(y=>/points/i.test(y.name||y.abbreviation||""));return (x.rank||x.position||"—")+". "+name+(stat?.value!=null?" · "+stat.value+" pts":"")});
    if(lines.length&&await addReply(post.id,"CLASIFICACION",key,"CLASIFICACIÓN DEL CAMPEONATO",lines,true))standings++;
   }
