@@ -150,17 +150,21 @@ async function runF1(){
  let created=0,grids=0,results=0,standings=0;
  const label=c=>[c?.type?.text,c?.type?.abbreviation,c?.type?.name,c?.name,c?.shortName].filter(Boolean).join(" ");
  const state=c=>{const s=c?.status?.type||{};return s.completed===true||s.state==="post"||/final|complete|completed/i.test((s.description||"")+" "+(s.name||""))?"post":(s.state||"");};
+ const circuitInfo=title=>{const n=String(title||"").toLowerCase();const rows=[["abu dhabi","Yas Marina Circuit","Emiratos Árabes Unidos"],["qatar","Lusail International Circuit","Catar"],["las vegas","Las Vegas Strip Circuit","Estados Unidos"],["bahrain","Bahrain International Circuit","Baréin"],["saudi","Jeddah Corniche Circuit","Arabia Saudí"],["australian","Albert Park Grand Prix Circuit","Australia"],["chinese","Shanghai International Circuit","China"],["japanese","Suzuka International Racing Course","Japón"],["miami","Miami International Autodrome","Estados Unidos"],["monaco","Circuit de Monaco","Mónaco"],["spanish","Circuit de Barcelona-Catalunya","España"],["canadian","Circuit Gilles-Villeneuve","Canadá"],["austrian","Red Bull Ring","Austria"],["british","Silverstone Circuit","Reino Unido"],["belgian","Circuit de Spa-Francorchamps","Bélgica"],["hungarian","Hungaroring","Hungría"],["dutch","Circuit Zandvoort","Países Bajos"],["italian","Autodromo Nazionale Monza","Italia"],["azerbaijan","Baku City Circuit","Azerbaiyán"],["singapore","Marina Bay Street Circuit","Singapur"],["united states","Circuit of The Americas","Estados Unidos"],["mexico","Autódromo Hermanos Rodríguez","México"],["são paulo","Autódromo José Carlos Pace","Brasil"],["sao paulo","Autódromo José Carlos Pace","Brasil"]];return rows.find(([needle])=>n.includes(needle))||[];};
  for(const e of events){
   const competitions=e.competitions||[],comp=competitions[0],date=e.date||comp?.date;if(!date||!dateWithin(date))continue;
-  const venue=comp?.venue?.fullName||e.venue?.fullName||"Circuito por confirmar",address=comp?.venue?.address||{},country=address.country||"",title=e.name||e.shortName||"Gran Premio";
+  const title=e.name||e.shortName||"Gran Premio",address=comp?.venue?.address||{},mapped=circuitInfo(title);
+  const venue=comp?.venue?.fullName||e.venue?.fullName||mapped[1]||"Circuito por confirmar",country=address.country||mapped[2]||"";
+  const eventDates=competitions.map(c=>c.date).filter(Boolean).sort((a,b)=>new Date(a)-new Date(b));
+  const eventEnd=eventDates[eventDates.length-1]||date;
   const key=String(e.id);let post=findPost(key);
   const schedule=competitions.map(c=>(label(c)||"SESIÓN")+" | "+madridTime(c.date||date)).join("\n");
   if(!post&&new Date(date).getTime()-now<=5*86400000&&new Date(date).getTime()>=now-86400000){
-   const id=await createThread(key,title,venue,country,date,comp?.date||date,schedule,"https://www.espn.com/racing/");
+   const id=await createThread(key,title,venue,country,date,eventEnd,schedule,"https://www.espn.com/racing/");
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
-  await updateThreadPrevia(post.id,key,title,venue,country,date,comp?.date||date,schedule,"https://www.espn.com/racing/");
+  await updateThreadPrevia(post.id,key,title,venue,country,date,eventEnd,schedule,"https://www.espn.com/racing/");
   const qualifyingComp=competitions.find(c=>/qual/i.test(label(c)));
   const raceComp=competitions.find(c=>/\brace\b|^rac$|carrera|grand prix/i.test(label(c)));
   if(qualifyingComp&&state(qualifyingComp)==="post"){
