@@ -23,8 +23,9 @@ const madridDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric
 const madridTime=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,dateStyle:"full",timeStyle:"short"});
 const kickoffLabel=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).replace(",", " ·");
 const marker=(kind,id)=>"[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+id+"]]";
-function findPost(id){return posts.find(p=>p.subforum===CONFIG.subforum&&(p.content||"").includes(marker("PREVIA",id)))}
-function hasReply(postId,kind,id){return replies.some(r=>r.post_id===postId&&(r.content||"").includes(marker(kind,id)))}
+function findPost(id,title=""){const exact=posts.find(p=>p.subforum===CONFIG.subforum&&(p.content||"").includes(marker("PREVIA",id)));if(exact||!title)return exact;const clean=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();const wanted=clean(title);return posts.find(p=>p.subforum===CONFIG.subforum&&clean((p.content||"").split("\\n")[0]).includes(wanted))||posts.find(p=>p.subforum===CONFIG.subforum&&clean(p.content).includes(wanted));}
+function replyEventKey(id){const value=String(id);return value.length>36?value.slice(0,36):value;}
+function hasReply(postId,kind,id){const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);return replies.some(r=>r.post_id===postId&&(r.content||"").includes(prefix))}
 async function createThread(id,title,venue,country,start,end,sessions,sourceUrl,displayLabel=null){
  const body=[marker("PREVIA",id),"PREVIA DEL GRAN PREMIO","GRAN PREMIO | "+title,"LUGAR | "+venue+(country?" · "+country:""),"FECHAS | "+madridTime(start)+" — "+madridTime(end),"","HORARIOS DE SESIONES",sessions||"Los horarios oficiales se incorporarán cuando estén disponibles.","Abrimos este hilo para seguir todo el Gran Premio. Aquí iremos añadiendo la parrilla, el resultado final y la clasificación del campeonato.","¡Os leemos!","",FOOTER].join("\n");
  const res=await json(SUPABASE_URL+"/rest/v1/posts",{method:"POST",headers:{...auth,Prefer:"return=representation"},body:JSON.stringify({user_id:userId,sport:"Motor",subforum:CONFIG.subforum,content:"🏁 "+CONFIG.name+" | "+title+" | "+(displayLabel||kickoffLabel(start))+"\n"+body,link_url:sourceUrl||null})});
@@ -34,7 +35,7 @@ async function addReply(postId,kind,id,title,lines,replaceExisting=false){
  if(!postId)return false;
  const content=[marker(kind,id),title,...lines,"",FOOTER].join("\n");
  if(content.length>1000){console.log("Aviso: "+kind+" supera 1000 caracteres; se omite sin recortar.");return false}
- const existing=replies.find(r=>r.post_id===postId&&(r.content||"").includes(marker(kind,id)));
+ const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);\n const existing=replies.find(r=>r.post_id===postId&&(r.content||"").includes(prefix));
  if(existing){
   if(!replaceExisting||existing.content===content)return false;
   await json(SUPABASE_URL+"/rest/v1/replies?id=eq."+encodeURIComponent(existing.id),{method:"PATCH",headers:{...auth,Prefer:"return=minimal"},body:JSON.stringify({content})});
@@ -75,7 +76,7 @@ async function runMoto(){
   const ordered=apiOrdered;
   const start=ordered[0].date;
   const end=ordered[ordered.length-1].date;
-  const key=String(eventId)+"-"+String(category.id);let post=findPost(key);
+  const key=String(eventId)+"-"+String(category.id);let post=findPost(key,title);
   if(new Date(end).getTime()>=from.getTime())console.log("Moto evento cercano:",JSON.stringify({category:CONFIG.category,season:season.year,title,start,end,threadFound:Boolean(post),sessionTypes:ordered.map(x=>x.type||x.name)}));
   if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const firstTime=new Date(start).getTime();
@@ -144,10 +145,13 @@ async function runF1(){
    const ordered=[...competitors].sort((a,b)=>(a.order||a.position||999)-(b.order||b.position||999));
    const result=fmtRows(ordered,x=>{const name=x.athlete?.displayName||x.driver?.displayName||x.team?.displayName||x.displayName;if(!name)return null;return (x.order||x.position||"—")+". "+name+(x.score?" · "+x.score:"")});
    if(result.length&&await addReply(post.id,"RESULTADO",key,"RESULTADO FINAL",result,true))results++;
-   const st=await json(base+"/standings").catch(()=>null),entries=st?.children||st?.standings?.entries||st?.standings||[];
-   console.log("F1 clasificación API:",JSON.stringify({keys:Object.keys(st||{}),children:Array.isArray(st?.children)?st.children.length:0,entries:Array.isArray(st?.standings?.entries)?st.standings.entries.length:0,standingsType:Array.isArray(st?.standings)?"array":typeof st?.standings}));
-   const lines=fmtRows((Array.isArray(entries)?entries:[]).slice(0,25),x=>{const a=x.athlete||x.driver||x.team||{},name=a.displayName||a.fullName||x.displayName;if(!name)return null;const stat=x.stats?.find(y=>/points/i.test(y.name||y.abbreviation||""));return (x.rank||x.position||"—")+". "+name+(stat?.value!=null?" · "+stat.value+" pts":"")});
-   if(lines.length&&await addReply(post.id,"CLASIFICACION",key,"CLASIFICACIÓN DEL CAMPEONATO",lines,true))standings++;
+   const [driversTable,teamsTable]=await Promise.all([json("https://site.api.espn.com/apis/v2/sports/racing/f1/standings?seasontype=1&type=0&level=3").catch(()=>null),json("https://site.api.espn.com/apis/v2/sports/racing/f1/standings?seasontype=1&type=0&level=2").catch(()=>null)]);
+   const entriesFrom=data=>{const groups=Array.isArray(data)?data:(Array.isArray(data?.children)?data.children:[]);return groups.flatMap(g=>Array.isArray(g?.standings?.entries)?g.standings.entries:Array.isArray(g?.entries)?g.entries:[])};
+   const driverEntries=entriesFrom(driversTable),teamEntries=entriesFrom(teamsTable);
+   const standingsLines=entries=>fmtRows(entries.slice(0,20),x=>{const a=x.athlete||x.driver||x.team||{},name=a.displayName||a.fullName||a.name||x.displayName||x.name;if(!name)return null;const stats=x.stats||x.note||[];const pointStat=Array.isArray(stats)?stats.find(y=>/points/i.test(y.name||y.abbreviation||"")):null;const points=pointStat?.displayValue??pointStat?.value??x.points??x.score;return (x.rank||x.position||"—")+". "+name+(points!=null?" · "+points+" pts":"")});
+   const driverLines=standingsLines(driverEntries),teamLines=standingsLines(teamEntries);
+   if(driverLines.length&&await addReply(post.id,"CLASIFICACION_PILOTOS",key,"CLASIFICACIÓN DEL MUNDIAL · PILOTOS",driverLines,true))standings++;
+   if(teamLines.length&&await addReply(post.id,"CLASIFICACION_CONSTRUCTORES",key,"CLASIFICACIÓN DEL MUNDIAL · CONSTRUCTORES",teamLines,true))standings++;
   }
  }
  console.log("FÓRMULA 1: "+created+" hilos; "+grids+" parrillas; "+results+" resultados; "+standings+" clasificaciones.");
