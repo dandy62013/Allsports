@@ -343,7 +343,104 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 .forum-subforum-label{font:800 15px 'DM Sans',sans-serif;line-height:1.2;text-align:center}
 @media(max-width:560px){.forum-subforum-tile{min-height:105px}.forum-subforum-crest{width:42px;height:42px}}
 </style>
-<style>.allsports-back-top{position:fixed;right:22px;bottom:22px;z-index:9999;width:48px;height:48px;border:1px solid #d5ff3f;border-radius:50%;background:#d5ff3f;color:#10150b;font-size:25px;font-weight:900;line-height:1;box-shadow:0 5px 22px #0009;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility .2s}.allsports-back-top.visible{opacity:1;visibility:visible;transform:translateY(0)}.allsports-back-top:hover{background:#fff;border-color:#fff}</style></head>
+<style>.allsports-back-top{position:fixed;right:22px;bottom:22px;z-index:9999;width:48px;height:48px;border:1px solid #d5ff3f;border-radius:50%;background:#d5ff3f;color:#10150b;font-size:25px;font-weight:900;line-height:1;box-shadow:0 5px 22px #0009;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility .2s}.allsports-back-top.visible{opacity:1;visibility:visible;transform:translateY(0)}.allsports-back-top:hover{background:#fff;border-color:#fff}
+<style id="allsports-forum-visual-refresh">
+/* ALLSPORTS · renovación visual del foro: conversación como protagonista */
+#forumThreadsView{min-width:0}
+#forumTopics{display:grid;gap:12px;min-width:0}
+.forum-topic-row{
+ position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:14px;
+ padding:17px 18px;background:linear-gradient(115deg,#17232c 0%,#111a22 72%);
+ border:1px solid #2b3944;border-radius:12px;box-shadow:0 7px 22px #00000018;
+ transition:border-color .18s ease,transform .18s ease,background .18s ease
+}
+.forum-topic-row:before{content:"";position:absolute;inset:12px auto 12px 0;width:3px;border-radius:0 4px 4px 0;background:#d5ff3f;opacity:.5}
+.forum-topic-row:hover{border-color:#718044;background:linear-gradient(115deg,#1c2a32,#121d25);transform:translateY(-2px)}
+.forum-topic-row>.forum-avatar{width:44px;height:44px;flex-basis:44px;font-size:16px}
+.forum-topic-main{display:grid;gap:7px;min-width:0}
+.forum-topic-open{font:800 22px/1.16 'Barlow Condensed',sans-serif;letter-spacing:.1px;overflow-wrap:anywhere}
+.forum-topic-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 9px;margin:0;color:#9eabb5;font-size:11px;line-height:1.45}
+.forum-topic-count{align-self:center;padding:7px 10px;border:1px solid #3c4b56;border-radius:20px;background:#0d151c;color:#d5ff3f;font-size:11px;font-weight:800;white-space:nowrap}
+.forum-topic-row>.forum-text-button{align-self:center}
+.forum-back{margin-bottom:14px;border-radius:7px}
+.forum-post{
+ position:relative;margin:0;padding:24px 25px 20px;background:linear-gradient(145deg,#17232c,#101820);
+ border:1px solid #33414c;border-radius:14px;box-shadow:0 12px 32px #00000026
+}
+.forum-post-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #596b35;border-radius:20px;background:#d5ff3f12;color:#d5ff3f;font-size:10px;letter-spacing:1.1px}
+.forum-post h4{font:800 30px/1.12 'Barlow Condensed',sans-serif;letter-spacing:.1px;margin:13px 0 15px;color:#fff;overflow-wrap:anywhere}
+.forum-post>.forum-post-body{padding:17px 0 7px;border-top:1px solid #ffffff12;font-size:15px;line-height:1.85;color:#e0e6e9}
+.forum-post>.forum-post-meta{display:flex;align-items:center;gap:10px;margin-top:16px;padding-top:13px;border-top:1px solid #ffffff12;color:#9eabb5;font-size:11px;line-height:1.5}
+.forum-post>.forum-post-meta .forum-avatar{width:34px;height:34px;flex-basis:34px}
+.forum-post>.forum-text-button{margin-top:8px}
+.forum-replies{
+ margin-top:19px;padding:19px;background:#0c141b;border:1px solid #2b3944;border-radius:12px
+}
+.forum-replies h5{display:flex;align-items:center;gap:9px;margin:0 0 15px;padding-bottom:12px;border-bottom:1px solid #ffffff13;color:#d5ff3f;font:800 16px 'Barlow Condensed',sans-serif;letter-spacing:1px}
+.forum-reply-list{gap:12px;margin-bottom:17px}
+.forum-reply{
+ position:relative;padding:15px 16px 13px;background:#151f28;border:1px solid #293843;border-radius:10px;
+ box-shadow:0 4px 14px #00000012;transition:border-color .18s ease
+}
+.forum-reply:hover{border-color:#46583b}
+.forum-reply-head{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:10px}
+.forum-reply-head .forum-avatar{width:38px;height:38px;flex-basis:38px;font-size:14px}
+.forum-reply-head>strong{font-size:13px;font-weight:800;color:#f5f7f8}
+.forum-reply-head .forum-user-count{margin-left:auto!important;padding:5px 9px!important;border:1px solid #34434e!important;border-radius:20px!important;background:#0e171e;color:#aab7c0!important;font-size:10px!important}
+.forum-reply-content{color:#dce3e7;font-size:14px;line-height:1.8;overflow-wrap:anywhere}
+.forum-reply-content p{color:inherit;font-size:14px;line-height:1.8}
+.forum-reply>small{display:block;margin-top:12px;color:#84929d;font-size:10px}
+.forum-reply .forum-message-tools{gap:16px;margin-top:9px;padding-top:8px;border-top:1px solid #ffffff0d}
+.forum-reply .forum-text-button{font-size:11px}
+.forum-reply-signature{margin:11px 0 3px 48px;padding:8px 11px;border-left:2px solid #d5ff3f;background:#d5ff3f08;color:#aebbc4!important;border-radius:0 6px 6px 0}
+.forum-reply-form{padding:15px;background:#131e27;border:1px solid #34434e;border-radius:10px}
+.forum-reply-form textarea{min-height:100px;padding:13px;border:1px solid #3b4b57;border-radius:8px;background:#0a1117;font-size:14px;line-height:1.6}
+.forum-reply-form textarea:focus,.forum-reply-link:focus{outline:none;border-color:#d5ff3f;box-shadow:0 0 0 3px #d5ff3f18}
+.forum-reply-link{border-radius:7px}
+.forum-reply-actions{margin-top:11px}
+.forum-reply-actions .btn{min-width:128px;padding:11px 17px;border-radius:7px;font-size:12px}
+.forum-reply-hint{font-size:11px}
+.forum-pagination{margin-top:15px;padding:15px 0;border-top:1px solid #ffffff12}
+.forum-compose{padding:20px;background:linear-gradient(145deg,#17232c,#0d151c);border:1px solid #34434e;border-radius:12px}
+.forum-compose h3{margin:0 0 13px;color:#fff;font:800 23px 'Barlow Condensed',sans-serif}
+.forum-compose textarea{min-height:120px;padding:14px;border-radius:8px;line-height:1.6}
+.forum-compose textarea:focus,.forum-compose select:focus{outline:none;border-color:#d5ff3f;box-shadow:0 0 0 3px #d5ff3f18}
+.forum-compose-row select{border-radius:7px}
+.forum-compose-row .btn{border-radius:7px}
+#forumSearch{border-radius:8px}
+.forum-search{border-radius:8px}
+.forum-search:focus-within{box-shadow:0 0 0 3px #d5ff3f12}
+.forum-empty,.empty{line-height:1.7}
+@media(max-width:800px){
+ .forum-topic-row{grid-template-columns:40px minmax(0,1fr);gap:10px;padding:14px 13px}
+ .forum-topic-row>.forum-avatar{width:38px;height:38px;flex-basis:38px}
+ .forum-topic-count{grid-column:2;justify-self:start;margin-top:-3px;padding:5px 9px}
+ .forum-topic-row>.forum-text-button{grid-column:2;justify-self:start}
+ .forum-topic-open{font-size:20px}
+ .forum-topic-meta{font-size:10px}
+ .forum-post{padding:18px 15px 15px;border-radius:11px}
+ .forum-post h4{font-size:26px}
+ .forum-post>.forum-post-body{font-size:14px;line-height:1.75}
+ .forum-replies{padding:13px 10px;margin-top:14px}
+ .forum-reply{padding:12px 11px}
+ .forum-reply-head .forum-user-count{font-size:9px!important;padding:4px 7px!important}
+ .forum-reply-signature{margin-left:0}
+ .forum-reply-form{padding:11px}
+ .forum-reply-actions{align-items:flex-start}
+ .forum-reply-actions .btn{min-width:112px}
+}
+@media(max-width:420px){
+ .forum-reply-head{gap:7px;flex-wrap:wrap}
+ .forum-reply-head .forum-user-count{margin-left:45px!important}
+ .forum-post h4{font-size:24px}
+ .forum-reply-actions{flex-direction:column}
+ .forum-reply-actions .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .forum-topic-row,.forum-reply{transition:none}
+ .forum-topic-row:hover{transform:none}
+}
+</style></style></head>
 <body>
 <header><div class="wrap top"><a class="logo" href="../"><i>◆</i> ALLSPORTS</a><nav aria-label="Navegación"><a class="news-nav" href="../">INICIO</a><a class="news-nav active" href="./">FORO</a><a href="../#noticias" class="news-nav">NOTICIAS</a><a href="../#comunidad" class="nav-cta">ÚNETE ↗</a></nav></div></header>
 <main>
