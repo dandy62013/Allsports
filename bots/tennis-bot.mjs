@@ -40,7 +40,7 @@ async function runRankings(tour){
  const oldRows=(old?.content||"").split(/\r?\n/).map(line=>{const m=line.match(/^(\d+)\|([^|\r\n]+)/);return m?{pos:Number(m[1]),name:m[2].trim()}:null}).filter(Boolean);
  const previous=new Map(oldRows.map(x=>[x.name.toLocaleLowerCase("es"),x.pos]));
  const hasV2=oldRows.length>0&&(old?.content||"").split(/\r?\n/).some(line=>/^\d+\|[^|]+\|[\d,.]+\|/.test(line));
- if(old&&hasV2&&oldDate&&now-oldDate<15*86400000){console.log(tour+": ranking ya actualizado en esta quincena; se mantiene.");return;}
+ if(old&&oldDate&&now-oldDate<15*86400000){console.log(tour+": ranking ya actualizado en esta quincena; se mantiene.");return;}
  const rankingDate=data?.asOf||rankGroup?.asOf||rankGroup?.date||new Date().toISOString();
  const stamp=new Date().toISOString().slice(0,10).replaceAll("-","");
  const entries=sorted.map((x,i)=>{
@@ -68,9 +68,9 @@ async function runRankings(tour){
    for(let i=replies.length-1;i>=0;i--)if(replies[i].post_id===old.id)replies.splice(i,1);
    console.log(tour+": "+oldReplies.length+" respuestas antiguas retiradas.");
   }
-  await json(SUPABASE_URL+"/rest/v1/posts?id=eq."+old.id,{method:"PATCH",headers:{...auth,Prefer:"return=minimal"},body:JSON.stringify({content,link_url:null})});
-  old.content=content;old.created_at=new Date().toISOString();
-  console.log(tour+": ranking actualizado con puntos y variación respecto a la quincena anterior.");
+  const updated=await json(SUPABASE_URL+"/rest/v1/posts?id=eq."+old.id,{method:"PATCH",headers:{...auth,Prefer:"return=representation"},body:JSON.stringify({content,link_url:null})});
+  if(Array.isArray(updated)&&updated.length){old.content=content;console.log(tour+": ranking actualizado en el hilo existente con puntos y variación.");}
+  else{const id=await createPost(sub,title,body,null);if(id)console.log(tour+": edición no confirmada; se publicó una nueva clasificación quincenal.");}
  }else{
   const id=await createPost(sub,title,body,null);
   if(id)console.log(tour+": ranking publicado con puntos y variación.");
