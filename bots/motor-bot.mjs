@@ -52,7 +52,7 @@ async function runMoto(){
  const season=(Array.isArray(seasons)?seasons:[]).find(x=>x.current)||(Array.isArray(seasons)?seasons[0]:null);
  if(!season?.id)throw new Error("La API de MotoGP no ha devuelto la temporada actual.");
  const pair=await Promise.all([json(base+"/results/events?seasonUuid="+encodeURIComponent(season.id),{headers:h}),json(base+"/results/categories?seasonUuid="+encodeURIComponent(season.id),{headers:h})]);
- const events=Array.isArray(pair[0])?pair[0]:[],categories=Array.isArray(pair[1])?pair[1]:[];
+ const events=Array.isArray(pair[0])?pair[0]:(Array.isArray(pair[0]?.events)?pair[0].events:[]),categories=Array.isArray(pair[1])?pair[1]:(Array.isArray(pair[1]?.categories)?pair[1].categories:(Array.isArray(pair[1]?.data)?pair[1].data:[]));\n console.log("MotoGP API diagnóstico:",JSON.stringify({season:season.year,categories:categories.map(x=>({id:x.id,name:x.name,short_name:x.short_name,abbreviation:x.abbreviation})),events:events.length,firstEvent:events[0]?.name||events[0]?.sponsored_name||null}));
  const normCategory=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const wanted=normCategory(CONFIG.category);
  const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
@@ -104,7 +104,7 @@ async function runF1(){
  const base="https://site.api.espn.com/apis/site/v2/sports/racing/f1";
  const months=new Set();for(let d=new Date(from);d<=to;d.setUTCDate(d.getUTCDate()+1))months.add(madridDate(d).replaceAll("-","").slice(0,6));
  const boards=await Promise.all([...months].map(m=>json(base+"/scoreboard?dates="+m).catch(e=>{console.log("Calendario F1 no disponible:",m,e.message);return null})));
- const events=[...new Map(boards.flatMap(b=>Array.isArray(b?.events)?b.events:[]).map(e=>[String(e.id),e])).values()];
+ const events=[...new Map(boards.flatMap(b=>Array.isArray(b?.events)?b.events:[]).map(e=>[String(e.id),e])).values()];\n console.log("F1 API diagnóstico:",JSON.stringify({boards:boards.filter(Boolean).length,events:events.length,sample:events.slice(-3).map(e=>({name:e.name,date:e.date,competitions:(e.competitions||[]).map(c=>({name:c.name,type:c.type?.text||c.type?.name||c.type?.abbreviation,state:c.status?.type?.state,completed:c.status?.type?.completed}))}))}));
  let created=0,grids=0,results=0,standings=0;
  const label=c=>[c?.type?.text,c?.type?.abbreviation,c?.type?.name,c?.name,c?.shortName].filter(Boolean).join(" ");
  const state=c=>{const s=c?.status?.type||{};return s.completed===true||s.state==="post"||/final|complete|completed/i.test((s.description||"")+" "+(s.name||""))?"post":(s.state||"");};
