@@ -182,7 +182,7 @@ async function runF1(){
    const teamGroup=groups.find(g=>/constructor|team|constructores|equipos/i.test(g.name||g.displayName||g.abbreviation||""));
    const allEntries=groups.flatMap(groupEntries);
    const driverEntries=driverGroup?groupEntries(driverGroup):allEntries.filter(x=>x.athlete||x.driver);
-   const teamEntries=teamGroup?groupEntries(teamGroup):allEntries.filter(x=>x.team||x.constructor);
+   const teamEntries=teamGroup?groupEntries(teamGroup):allEntries.filter(x=>!x.athlete&&!x.driver&&(x.team||x.constructor));
    const standingsLines=entries=>fmtRows(entries.slice(0,20),(x,i)=>{const a=x.athlete||x.driver||x.team||x.constructor||{},name=a.displayName||a.fullName||a.name||x.displayName||x.name;if(!name)return null;const stats=Array.isArray(x.stats)?x.stats:[];const stat=keys=>stats.find(y=>keys.some(k=>String(y.name||y.abbreviation||y.type||"").toLowerCase().includes(k)));const rankStat=stat(["rank","position"]),pointStat=stat(["points","pts"]);const rank=x.rank??x.position??rankStat?.displayValue??rankStat?.value??i+1;const points=pointStat?.displayValue??pointStat?.value??x.points??x.score;return rank+". "+name+(points!=null?" · "+points+" pts":"")});
    const driverLines=standingsLines(driverEntries),teamLines=standingsLines(teamEntries);
    const combined=[...(driverLines.length?["🏎️ CAMPEONATO DE PILOTOS",...driverLines]:[]),...(teamLines.length?["","🏁 CAMPEONATO DE CONSTRUCTORES",...teamLines]:[])];
