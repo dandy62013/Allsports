@@ -49,16 +49,22 @@ async function runMoto(){
  const base="https://api.motogp.pulselive.com/motogp/v1";
  const h={"Accept":"application/json","Origin":"https://www.motogp.com","Referer":"https://www.motogp.com/","User-Agent":"Mozilla/5.0 ALLSPORTS bot"};
  const seasons=await json(base+"/results/seasons",{headers:h});
- const season=(Array.isArray(seasons)?seasons:[]).find(x=>x.current)||(Array.isArray(seasons)?seasons[0]:null);
- if(!season?.id)throw new Error("La API de MotoGP no ha devuelto la temporada actual.");
- const pair=await Promise.all([json(base+"/results/events?seasonUuid="+encodeURIComponent(season.id),{headers:h}),json(base+"/results/categories?seasonUuid="+encodeURIComponent(season.id),{headers:h})]);
- const events=Array.isArray(pair[0])?pair[0]:(Array.isArray(pair[0]?.events)?pair[0].events:[]),categories=Array.isArray(pair[1])?pair[1]:(Array.isArray(pair[1]?.categories)?pair[1].categories:(Array.isArray(pair[1]?.data)?pair[1].data:[]));
- console.log("MotoGP API diagnóstico:",JSON.stringify({season:season.year,categories:categories.map(x=>({id:x.id,name:x.name,short_name:x.short_name,abbreviation:x.abbreviation})),events:events.length,firstEvent:events[0]?.name||events[0]?.sponsored_name||null}));
- const normCategory=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
- const wanted=normCategory(CONFIG.category);
- const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
- if(!category?.id)throw new Error("No se encontró la categoría "+CONFIG.category+".");
+ const seasonList=(Array.isArray(seasons)?seasons:[]).slice().sort((a,b)=>(Number(Boolean(b.current))-Number(Boolean(a.current)))||(Number(b.year||0)-Number(a.year||0))).slice(0,3);
+ if(!seasonList.length)throw new Error("La API de MotoGP no ha devuelto temporadas.");
+ const normCategory=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const wanted=normCategory(CONFIG.category),sources=[];
+ for(const candidate of seasonList){
+  const pair=await Promise.all([json(base+"/results/events?seasonUuid="+encodeURIComponent(candidate.id),{headers:h}),json(base+"/results/categories?seasonUuid="+encodeURIComponent(candidate.id),{headers:h})]);
+  const events=Array.isArray(pair[0])?pair[0]:(Array.isArray(pair[0]?.events)?pair[0].events:[]);
+  const categories=Array.isArray(pair[1])?pair[1]:(Array.isArray(pair[1]?.categories)?pair[1].categories:(Array.isArray(pair[1]?.data)?pair[1].data:[]));
+  const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
+  console.log("MotoGP API temporada:",JSON.stringify({year:candidate.year,current:candidate.current,categories:categories.map(x=>x.name||x.short_name||x.abbreviation),events:events.length,matched:Boolean(category)}));
+  if(category?.id)sources.push({season:candidate,events,category});
+ }
+ if(!sources.length)throw new Error("No se encontró la categoría "+CONFIG.category+" en las últimas temporadas de MotoGP.");
  let created=0,grids=0,results=0,standings=0;
+ for(const source of sources){
+  const {season,events,category}=source;
  for(const ev of events){
   const eventId=ev.id||ev.event_id||ev.toad_api_uuid;if(!eventId)continue;
   const eventUuid=eventId;
@@ -99,6 +105,7 @@ async function runMoto(){
    }
   }
  }
+ }
  console.log(CONFIG.name+": "+created+" hilos; "+grids+" parrillas; "+results+" resultados; "+standings+" clasificaciones.");
 }
 async function runF1(){
@@ -114,13 +121,14 @@ async function runF1(){
   const competitions=e.competitions||[],comp=competitions[0],date=e.date||comp?.date;if(!date||!dateWithin(date))continue;
   const venue=comp?.venue?.fullName||e.venue?.fullName||"Circuito por confirmar",address=comp?.venue?.address||{},country=address.country||"",title=e.name||e.shortName||"Gran Premio";
   const key=String(e.id);let post=findPost(key);
+  console.log("F1 evento:",JSON.stringify({name:e.name,date,threadFound:Boolean(post),sessions:competitions.map(x=>label(x)),raceState:state(competitions.find(x=>/\\brace\\b|^rac$|carrera|grand prix/i.test(label(x))))}));
   if(!post&&new Date(date).getTime()-now<=5*86400000&&new Date(date).getTime()>=now-86400000){
    const schedule=competitions.map(c=>(label(c)||"SESIÓN")+" | "+madridTime(c.date||date)).join("\n");
    const id=await createThread(key,title,venue,country,date,comp?.date||date,schedule,"https://www.espn.com/racing/");
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
-  const qualifyingComp=competitions.find(c=>/qualif|quali/i.test(label(c)));
+  const qualifyingComp=competitions.find(c=>/qual/i.test(label(c)));
   const raceComp=competitions.find(c=>/\brace\b|^rac$|carrera|grand prix/i.test(label(c)));
   if(qualifyingComp&&state(qualifyingComp)==="post"){
    const qRows=qualifyingComp.competitors||[];
