@@ -830,12 +830,13 @@ function renderFootballPreviewTemplate(target,value){
 }
 function forumPostBodyContent(content){
  const raw=String(content||'');
- if(!raw.startsWith('[[AS-FORUM-TITLE]]'))return raw;
+ if(!raw.startsWith('[[FORUM_TITLE]]'))return raw;
  return raw.replace(/^\[\[AS-FORUM-TITLE\]\][^\n]*\n?/,'');
 }
 function forumDisplayTitle(content){
  const raw=String(content||'');
- const first=(raw.split(/\n/)[0]||'').replace(/\[\[[^\]]+\]\]/g,'').replace(/\bPREVIA\b\s*[·|:–-]?\s*/gi,'').replace(/\s{2,}/g,' ').trim();
+ const storedTitle=raw.match(/^\[\[FORUM_TITLE\]\]([^\n]*)/);
+ const first=(storedTitle?storedTitle[1]:(raw.split(/\n/)[0]||'')).replace(/\[\[[^\]]+\]\]/g,'').replace(/\bPREVIA\b\s*[·|:–-]?\s*/gi,'').replace(/\s{2,}/g,' ').trim();
  const titleDate=(first.match(/\|\s*(\d{1,2}\/\d{1,2}\s*·\s*\d{2}:\d{2})\s*$/)||[])[1]||'';
  const bodyDate=(raw.match(/(?:FECHA Y HORA\s*\||Inicio previsto:\s*)([^\n]+)/i)||[])[1]||'';
  const dateLabel=titleDate||bodyDate.replace(/\s*\(hora[^)]*\).*$/i,'').trim();
@@ -1084,7 +1085,7 @@ document.getElementById('forumPublish').addEventListener('click',async()=>{
  let media_url=null,media_type=null;
  if(file){const safeName=file.name.toLowerCase().replace(/[^a-z0-9._-]/g,'-');const path=currentUser.id+'/'+Date.now()+'-'+safeName;const {error:uploadError}=await supabaseClient.storage.from('forum-media').upload(path,file,{upsert:false,contentType:file.type});if(uploadError){button.disabled=false;button.textContent='Publicar tema ↗';status.textContent='No se pudo subir la foto: '+uploadError.message;return;}const {data:publicData}=supabaseClient.storage.from('forum-media').getPublicUrl(path);media_url=publicData.publicUrl;media_type='image';}
  else if(link_url){const h=new URL(link_url).hostname.toLowerCase();media_type=/youtube|youtu\.be|vimeo|tiktok|instagram|twitch|x\.com|twitter/.test(h)?'video':'link';}
- const storedContent='[[AS-FORUM-TITLE]]'+topicTitle+'\n'+content;
+ const storedContent='[[FORUM_TITLE]]'+topicTitle+'\n'+content;
  const {error}=await supabaseClient.from('posts').insert({user_id:currentUser.id,sport,subforum,content:storedContent,media_url,media_type,link_url});
  button.disabled=false;button.textContent='Publicar tema ↗';
  if(error){status.textContent='No se pudo publicar: '+error.message;return;}
