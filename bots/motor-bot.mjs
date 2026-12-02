@@ -67,10 +67,31 @@ async function runMoto(){
  let created=0,grids=0,results=0,standings=0;
  for(const source of sources){
   const {season,events,category}=source;
- for(const ev of events){
+  const sessionCache=new Map(),totals=new Map();
+  if(Number(season.year)===2026){
+   for(const standingEvent of events){
+    const eventId=standingEvent.id||standingEvent.event_id||standingEvent.toad_api_uuid;if(!eventId)continue;
+    const sessionList=await json(base+"/results/sessions?eventUuid="+encodeURIComponent(eventId)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h}).catch(()=>[]);
+    sessionCache.set(String(eventId),Array.isArray(sessionList)?sessionList:[]);
+    for(const session of sessionList||[]){
+     if(!["RAC","SPR"].includes(String(session.type||"").toUpperCase()))continue;
+     const classification=await json(base+"/results/session/"+encodeURIComponent(session.id)+"/classification?seasonYear="+season.year+"&test=false",{headers:h}).catch(()=>null);
+     const rows=Array.isArray(classification?.classification)?classification.classification:[];
+     for(const row of rows){
+      const rider=row.rider?.full_name||row.rider?.name;if(!rider)continue;
+      const key=rider.toLowerCase(),item=totals.get(key)||{name:rider,number:row.rider?.number||"",points:0,wins:0};
+      item.points+=Number(row.points)||0;if(Number(row.position)===1)item.wins++;
+      totals.set(key,item);
+     }
+    }
+   }
+  }
+  const championshipRows=[...totals.values()].sort((a,b)=>b.points-a.points||b.wins-a.wins);
+  const championshipLines=fmtRows(championshipRows.slice(0,25), (x,i)=> (i+1)+". "+(x.number?"#"+x.number+" ":"")+x.name+" · "+x.points+" pts");
+  for(const ev of events){
   const eventId=ev.id||ev.event_id||ev.toad_api_uuid;if(!eventId)continue;
   const eventUuid=eventId;
-  const ss=await json(base+"/results/sessions?eventUuid="+encodeURIComponent(eventUuid)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h});
+  const ss=sessionCache.has(String(eventId))?sessionCache.get(String(eventId)):await json(base+"/results/sessions?eventUuid="+encodeURIComponent(eventUuid)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h});
   if(!Array.isArray(ss)||!ss.length){if(Number(season.year)===2026)console.log("Moto evento sin sesiones:",CONFIG.category,ev.name||ev.sponsored_name,eventId);continue;}
   const apiOrdered=ss.filter(x=>x.date).sort((a,b)=>new Date(a.date)-new Date(b.date));if(!apiOrdered.length)continue;
   const venue=ev.circuit?.name||ev.circuit_name||"Circuito por confirmar",country=ev.country?.name||"",title=ev.sponsored_name||ev.name||ev.short_name||"Gran Premio";
@@ -82,9 +103,8 @@ async function runMoto(){
   if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const firstTime=new Date(start).getTime();
   if(!post&&firstTime-now<=8*86400000&&firstTime>=now-86400000){
-   const schedule=isValencia?"Los horarios oficiales detallados se publicarán cuando MotoGP los confirme.":ordered.map(s=>(s.type||"SESIÓN")+" | "+madridTime(s.date)).join("\n");
-   const displayLabel=isValencia?"27–29/11 · horario por confirmar":null;
-   const id=await createThread(key,title,venue,country,start,end,schedule,"https://www.motogp.com/",displayLabel);
+   const schedule=ordered.map(s=>(s.type||"SESIÓN")+" | "+madridTime(s.date)).join("\n");
+   const id=await createThread(key,title,venue,country,start,end,schedule,"https://www.motogp.com/");
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
@@ -101,11 +121,7 @@ async function runMoto(){
    if(rows.length){
     const lines=fmtRows(rows.sort((a,b)=>(a.position||999)-(b.position||999)).slice(0,28),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.position||"—")+". "+(x.rider?.number?"#"+x.rider.number+" ":"")+rider+(x.points!=null?" · "+x.points+" pts":"")});
     if(lines.length&&await addReply(post.id,"RESULTADO",key,"RESULTADO FINAL",lines,true))results++;
-    const table=await json(base+"/results/standings?seasonUuid="+encodeURIComponent(season.id)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h}).catch(()=>null);
-    const standingRows=Array.isArray(table?.classification)?table.classification:(Array.isArray(table?.data?.classification)?table.data.classification:[]);
-    console.log("Moto clasificación API:",JSON.stringify({category:CONFIG.category,season:season.year,keys:Object.keys(table||{}),classification:standingRows.length,rawType:Array.isArray(table)?"array":typeof table}));
-    const out=fmtRows(standingRows.slice(0,25),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.position||"—")+". "+rider+" · "+(x.points??"—")+" pts"});
-    if(out.length&&await addReply(post.id,"CLASIFICACION",key,"CLASIFICACIÓN DEL CAMPEONATO",out,true))standings++;
+    if(championshipLines.length&&await addReply(post.id,"CLASIFICACION",key,"CLASIFICACIÓN DEL CAMPEONATO · PILOTOS",championshipLines,true))standings++;
    }
   }
  }
