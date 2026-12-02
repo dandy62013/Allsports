@@ -102,7 +102,8 @@ async function runMoto(){
     const lines=fmtRows(rows.sort((a,b)=>(a.position||999)-(b.position||999)).slice(0,28),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.position||"—")+". "+(x.rider?.number?"#"+x.rider.number+" ":"")+rider+(x.points!=null?" · "+x.points+" pts":"")});
     if(lines.length&&await addReply(post.id,"RESULTADO",key,"RESULTADO FINAL",lines,true))results++;
     const table=await json(base+"/results/standings?seasonUuid="+encodeURIComponent(season.id)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h}).catch(()=>null);
-    const standingRows=Array.isArray(table?.classification)?table.classification:[];
+    const standingRows=Array.isArray(table?.classification)?table.classification:(Array.isArray(table?.data?.classification)?table.data.classification:[]);
+    console.log("Moto clasificación API:",JSON.stringify({category:CONFIG.category,season:season.year,keys:Object.keys(table||{}),classification:standingRows.length,rawType:Array.isArray(table)?"array":typeof table}));
     const out=fmtRows(standingRows.slice(0,25),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.position||"—")+". "+rider+" · "+(x.points??"—")+" pts"});
     if(out.length&&await addReply(post.id,"CLASIFICACION",key,"CLASIFICACIÓN DEL CAMPEONATO",out,true))standings++;
    }
