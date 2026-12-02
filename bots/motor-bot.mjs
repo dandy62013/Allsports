@@ -29,9 +29,19 @@ const marker=(kind,id)=>"[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+id+"]]";
 function findPost(id){return posts.find(p=>p.subforum===CONFIG.subforum&&(p.content||"").includes(marker("PREVIA",id)))||null;}
 function replyEventKey(id){const value=String(id);return value.length>36?value.slice(0,36):value;}
 function hasReply(postId,kind,id){const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);return replies.some(r=>r.post_id===postId&&(r.content||"").includes(prefix))}
-async function createThread(id,title,venue,country,start,end,sessions,sourceUrl,displayLabel=null){
+function buildPreviaBody(id,title,venue,country,start,end,sessions){
  const startLabel=new Date(start).toLocaleDateString("es-ES",{timeZone:ZONE,dateStyle:"long"}),endLabel=new Date(end).toLocaleDateString("es-ES",{timeZone:ZONE,dateStyle:"long"});
- const body=[marker("PREVIA",id),"🏁 PREVIA DEL GRAN PREMIO","━━━━━━━━━━━━━━━━━━━━","🏆 "+title,"📍 CIRCUITO | "+venue+(country?" · "+country:""),"📅 FECHAS | "+(startLabel===endLabel?startLabel:startLabel+" — "+endLabel),"🕒 HORARIOS OFICIALES · HORA PENINSULAR",sessions||"Horarios pendientes de confirmación oficial.","","En este hilo encontrarás la parrilla de salida, el resultado de cada carrera y la clasificación del campeonato. ¡Participa y debate con la comunidad!","",FOOTER].join("\n");
+ return [marker("PREVIA",id),"🏁 PREVIA DEL GRAN PREMIO","━━━━━━━━━━━━━━━━━━━━","🏆 "+title,"📍 CIRCUITO | "+venue+(country?" · "+country:""),"📅 FECHAS | "+(startLabel===endLabel?startLabel:startLabel+" — "+endLabel),"🕒 HORARIOS OFICIALES · HORA PENINSULAR",sessions||"Horarios pendientes de confirmación oficial.","","En este hilo encontrarás la parrilla de salida, el resultado de cada carrera y la clasificación del campeonato. ¡Participa y debate con la comunidad!","",FOOTER].join("\n");
+}
+async function updateThreadPrevia(postId,id,title,venue,country,start,end,sessions,sourceUrl){
+ const content="🏁 "+CONFIG.name+" | "+title+" | "+kickoffLabel(start)+"\n"+buildPreviaBody(id,title,venue,country,start,end,sessions);
+ const existing=posts.find(p=>p.id===postId);if(!existing||existing.content===content)return false;
+ const updated=await json(SUPABASE_URL+"/rest/v1/posts?id=eq."+encodeURIComponent(postId),{method:"PATCH",headers:{...auth,Prefer:"return=representation"},body:JSON.stringify({content,link_url:sourceUrl||null})});
+ if(Array.isArray(updated)&&updated.length){existing.content=content;existing.link_url=sourceUrl||null;console.log("Previa actualizada:",title);return true;}
+ return false;
+}
+async function createThread(id,title,venue,country,start,end,sessions,sourceUrl,displayLabel=null){
+ const body=buildPreviaBody(id,title,venue,country,start,end,sessions);
  const res=await json(SUPABASE_URL+"/rest/v1/posts",{method:"POST",headers:{...auth,Prefer:"return=representation"},body:JSON.stringify({user_id:userId,sport:"Motor",subforum:CONFIG.subforum,content:"🏁 "+CONFIG.name+" | "+title+" | "+(displayLabel||kickoffLabel(start))+"\n"+body,link_url:sourceUrl||null})});
  const row=Array.isArray(res)?res[0]:res;if(row?.id){posts.unshift(row);console.log("Hilo creado:",title)}return row?.id||null;
 }
@@ -105,13 +115,14 @@ async function runMoto(){
   const key=String(eventId)+"-"+String(category.id);let post=findPost(key);
   if(!dateWithin(start)&&!(new Date(end).getTime()>=from.getTime()&&new Date(start).getTime()<=to.getTime()))continue;
   const firstTime=new Date(start).getTime();
+  const schedule=ordered.map(s=>(s.type||"SESIÓN")+" | "+madridTime(s.date)).join("\n");
   if(!post&&firstTime-now<=8*86400000&&firstTime>=now-86400000){
-   const schedule=ordered.map(s=>(s.type||"SESIÓN")+" | "+madridTime(s.date)).join("\n");
    const id=await createThread(key,title,venue,country,start,end,schedule,"https://www.motogp.com/");
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
-  // Procesar también el Gran Premio de Valencia, sin excluirlo por el nombre del circuito.
+  await updateThreadPrevia(post.id,key,title,venue,country,start,end,schedule,"https://www.motogp.com/");
+  // Cada respuesta queda vinculada únicamente al hilo de su evento y categoría.
   const grid=await json(base+"/results/event/"+encodeURIComponent(eventId)+"/category/"+encodeURIComponent(category.id)+"/grid",{headers:h}).catch(()=>null);
   if(Array.isArray(grid)&&grid.length){
    const lines=fmtRows(grid.sort((a,b)=>(a.qualifying_position||999)-(b.qualifying_position||999)).slice(0,20),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.qualifying_position||x.position||"—")+". "+(x.rider?.number||x.number||"")+" "+rider+(x.qualifying_time?" · "+x.qualifying_time:"")});
@@ -143,12 +154,13 @@ async function runF1(){
   const competitions=e.competitions||[],comp=competitions[0],date=e.date||comp?.date;if(!date||!dateWithin(date))continue;
   const venue=comp?.venue?.fullName||e.venue?.fullName||"Circuito por confirmar",address=comp?.venue?.address||{},country=address.country||"",title=e.name||e.shortName||"Gran Premio";
   const key=String(e.id);let post=findPost(key);
+  const schedule=competitions.map(c=>(label(c)||"SESIÓN")+" | "+madridTime(c.date||date)).join("\n");
   if(!post&&new Date(date).getTime()-now<=5*86400000&&new Date(date).getTime()>=now-86400000){
-   const schedule=competitions.map(c=>(label(c)||"SESIÓN")+" | "+madridTime(c.date||date)).join("\n");
    const id=await createThread(key,title,venue,country,date,comp?.date||date,schedule,"https://www.espn.com/racing/");
    if(id){created++;post=posts.find(p=>p.id===id)}
   }
   if(!post)continue;
+  await updateThreadPrevia(post.id,key,title,venue,country,date,comp?.date||date,schedule,"https://www.espn.com/racing/");
   const qualifyingComp=competitions.find(c=>/qual/i.test(label(c)));
   const raceComp=competitions.find(c=>/\brace\b|^rac$|carrera|grand prix/i.test(label(c)));
   if(qualifyingComp&&state(qualifyingComp)==="post"){
