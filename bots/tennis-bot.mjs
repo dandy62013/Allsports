@@ -30,14 +30,15 @@ function isGrandSlam(n){return /australian open|roland.garros|french open|wimble
 function canonical(n){return String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z]/g,"")}
 async function runRankings(tour){
  const sub=tour==="ATP"?"ATP":"WTA",token="[[ASTENIS:RANKING:"+tour+":";
- const old=posts.find(p=>p.subforum===sub&&(p.content||"").includes(token));
+ const matching=posts.filter(p=>p.subforum===sub&&(p.content||"").includes(token)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+ const old=matching[0]||null,duplicates=matching.slice(1);
  const data=await json("https://site.api.espn.com/apis/site/v2/sports/tennis/"+tour.toLowerCase()+"/rankings");
  const groups=Array.isArray(data?.rankings)?data.rankings:[],rankGroup=groups.find(x=>/singles|individual/i.test(x.name||x.type||""))||groups[0],rows=rankGroup?.ranks||rankGroup?.athletes||rankGroup?.entries||data?.ranks||data?.athletes||[];
  const sorted=[...rows].sort((a,b)=>(a.current??a.rank??a.position??999)-(b.current??b.rank??b.position??999)).slice(0,40);
  if(sorted.length<40)throw new Error("ESPN solo ha devuelto "+sorted.length+" puestos del ranking "+tour+"; no publico una lista incompleta.");
  const oldMarker=(old?.content||"").match(/\[\[ASTENIS:RANKING:(?:ATP|WTA):(\d{8})\]\]/);
  const oldDate=oldMarker?new Date(oldMarker[1].slice(0,4)+"-"+oldMarker[1].slice(4,6)+"-"+oldMarker[1].slice(6,8)+"T12:00:00Z").getTime():0;
- const oldRows=(old?.content||"").split(/\r?\n/).map(line=>{const m=line.match(/^(\d+)\|([^|\r\n]+)/);return m?{pos:Number(m[1]),name:m[2].trim()}:null}).filter(Boolean);
+ const oldRows=(old?.content||"").split(/\r?\n/).map(line=>{const modern=line.match(/^(\d+)\|([^|\r\n]+)/),legacy=line.match(/^(\d+)\.\s*(.*?)\s*[·|]\s*[\d,.]+\s*pts/i),match=modern||legacy;return match?{pos:Number(match[1]),name:match[2].trim()}:null}).filter(Boolean);
  const previous=new Map(oldRows.map(x=>[x.name.toLocaleLowerCase("es"),x.pos]));
  const hasV2=oldRows.length>0&&(old?.content||"").split(/\r?\n/).some(line=>/^\d+\|[^|]+\|[\d,.]+\|/.test(line));
  if(old&&oldDate&&now-oldDate<15*86400000){console.log(tour+": ranking ya actualizado en esta quincena; se mantiene.");return;}
@@ -69,11 +70,19 @@ async function runRankings(tour){
    console.log(tour+": "+oldReplies.length+" respuestas antiguas retiradas.");
   }
   const updated=await json(SUPABASE_URL+"/rest/v1/posts?id=eq."+old.id,{method:"PATCH",headers:{...auth,Prefer:"return=representation"},body:JSON.stringify({content,link_url:null})});
-  if(Array.isArray(updated)&&updated.length){old.content=content;console.log(tour+": ranking actualizado en el hilo existente con puntos y variación.");}
-  else{const id=await createPost(sub,title,body,null);if(id)console.log(tour+": edición no confirmada; se publicó una nueva clasificación quincenal.");}
+  if(Array.isArray(updated)&&updated.length){old.content=content;console.log(tour+": ranking actualizado en el hilo original con comparación de 15 días.");}
+  else{throw new Error(tour+": Supabase no confirmó la actualización del hilo original; no se crea un hilo duplicado.");}
  }else{
   const id=await createPost(sub,title,body,null);
-  if(id)console.log(tour+": ranking publicado con puntos y variación.");
+  if(id)console.log(tour+": primer ranking publicado; las flechas comparativas aparecerán en la siguiente actualización quincenal.");
+ }
+ if(old){
+  for(const duplicate of duplicates){
+   const hasReplies=replies.some(r=>r.post_id===duplicate.id);
+   if(!hasReplies){
+    await json(SUPABASE_URL+"/rest/v1/posts?id=eq."+duplicate.id,{method:"DELETE",headers:{...auth,Prefer:"return=minimal"}}).catch(error=>console.log(tour+": no se pudo retirar el duplicado "+duplicate.id+": "+error.message));
+   }else console.log(tour+": se conserva duplicado con respuestas de usuarios: "+duplicate.id);
+  }
  }
 }
 async function getBoards(tour){const months=new Set();for(let i=0;i<3;i++){const d=new Date();d.setUTCMonth(d.getUTCMonth()+i);months.add(d.toISOString().slice(0,7).replace("-",""))}const pages=await Promise.all([...months].map(m=>json("https://site.api.espn.com/apis/site/v2/sports/tennis/"+tour+"/scoreboard?dates="+m).catch(e=>{console.log("Calendario "+tour+" no disponible",m,e.message);return null})));return [...new Map(pages.flatMap(x=>Array.isArray(x?.events)?x.events:[]).map(e=>[String(e.id),e])).values()]}
