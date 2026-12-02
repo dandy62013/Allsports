@@ -112,7 +112,7 @@ async function runMoto(){
   // Procesar también el Gran Premio de Valencia, sin excluirlo por el nombre del circuito.
   const grid=await json(base+"/results/event/"+encodeURIComponent(eventId)+"/category/"+encodeURIComponent(category.id)+"/grid",{headers:h}).catch(()=>null);
   if(Array.isArray(grid)&&grid.length){
-   const lines=fmtRows(grid.sort((a,b)=>(a.qualifying_position||999)-(b.qualifying_position||999)),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.qualifying_position||x.position||"—")+". "+(x.rider?.number||x.number||"")+" "+rider+(x.qualifying_time?" · "+x.qualifying_time:"")});
+   const lines=fmtRows(grid.sort((a,b)=>(a.qualifying_position||999)-(b.qualifying_position||999)).slice(0,20),x=>{const rider=x.rider?.full_name||x.rider?.name;if(!rider)return null;return (x.qualifying_position||x.position||"—")+". "+(x.rider?.number||x.number||"")+" "+rider+(x.qualifying_time?" · "+x.qualifying_time:"")});
    if(lines.length&&await addReply(post.id,"PARRILLA",key,"PARRILLA DE SALIDA",lines))grids++;
   }
   const race=ordered.filter(s=>["RAC","RACE"].includes(String(s.type||"").toUpperCase())).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
