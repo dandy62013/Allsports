@@ -23,7 +23,7 @@ const madridDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:ZONE,year:"numeric
 const madridTime=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,dateStyle:"full",timeStyle:"short"});
 const kickoffLabel=d=>new Date(d).toLocaleString("es-ES",{timeZone:ZONE,day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).replace(",", " ·");
 const marker=(kind,id)=>"[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+id+"]]";
-function findPost(id,title=""){const exact=posts.find(p=>p.subforum===CONFIG.subforum&&(p.content||"").includes(marker("PREVIA",id)));if(exact||!title)return exact;const clean=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();const wanted=clean(title);return posts.find(p=>p.subforum===CONFIG.subforum&&clean((p.content||"").split("\\n")[0]).includes(wanted))||posts.find(p=>p.subforum===CONFIG.subforum&&clean(p.content).includes(wanted));}
+function findPost(id,title=""){const exact=posts.find(p=>p.subforum===CONFIG.subforum&&(p.content||"").includes(marker("PREVIA",id)));if(exact||!title)return exact;const clean=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();const wanted=clean(title);return posts.find(p=>p.subforum===CONFIG.subforum&&clean((p.content||"").split("\n")[0]).includes(wanted))||posts.find(p=>p.subforum===CONFIG.subforum&&clean(p.content).includes(wanted));}
 function replyEventKey(id){const value=String(id);return value.length>36?value.slice(0,36):value;}
 function hasReply(postId,kind,id){const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);return replies.some(r=>r.post_id===postId&&(r.content||"").includes(prefix))}
 async function createThread(id,title,venue,country,start,end,sessions,sourceUrl,displayLabel=null){
@@ -53,13 +53,13 @@ async function runMoto(){
  const seasons=await json(base+"/results/seasons",{headers:h});
  const seasonList=(Array.isArray(seasons)?seasons:[]).slice().sort((a,b)=>(Number(Boolean(b.current))-Number(Boolean(a.current)))||(Number(b.year||0)-Number(a.year||0))).slice(0,3);
  if(!seasonList.length)throw new Error("La API de MotoGP no ha devuelto temporadas.");
- const normCategory=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const normCategory=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
  const wanted=normCategory(CONFIG.category),sources=[];
  for(const candidate of seasonList){
   const pair=await Promise.all([json(base+"/results/events?seasonUuid="+encodeURIComponent(candidate.id),{headers:h}),json(base+"/results/categories?seasonUuid="+encodeURIComponent(candidate.id),{headers:h})]);
   const events=Array.isArray(pair[0])?pair[0]:(Array.isArray(pair[0]?.events)?pair[0].events:[]);
   const categories=Array.isArray(pair[1])?pair[1]:(Array.isArray(pair[1]?.categories)?pair[1].categories:(Array.isArray(pair[1]?.data)?pair[1].data:[]));
-  const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
+  const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return Boolean(n)&&(n===wanted||n.includes(wanted)||wanted.includes(n));});
   if(category?.id)sources.push({season:candidate,events,category});
  }
  if(!sources.length)throw new Error("No se encontró la categoría "+CONFIG.category+" en las últimas temporadas de MotoGP.");
