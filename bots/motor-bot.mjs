@@ -38,7 +38,7 @@ async function createThread(id,title,venue,country,start,end,sessions,sourceUrl,
 async function addReply(postId,kind,id,title,lines,replaceExisting=false){
  if(!postId)return false;
  const content=[marker(kind,id),"━━━━━━━━━━━━━━━━━━━━",title,"━━━━━━━━━━━━━━━━━━━━",...lines,"",FOOTER].join("\n");
- if(content.length>1000){console.log("Aviso: "+kind+" supera 1000 caracteres; se omite sin recortar.");return false}
+ if(content.length>2200){console.log("Aviso: "+kind+" supera 2200 caracteres; se omite sin recortar.");return false}
  const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);
  const kindPrefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":";
  const existing=replies.find(r=>r.post_id===postId&&(r.content||"").includes(kindPrefix));
