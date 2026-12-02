@@ -82,13 +82,36 @@ for(const subforum of MARKET_SUBFORUMS){
 }
 let added=0;
 
-for(const [club,domain] of clubs){
- const q='site:'+domain+' (fichaje OR incorpora OR contrata OR renueva OR renovación OR cesión OR cedido OR traspaso OR rescinde OR "contrato profesional" OR "firma por") "'+club+'"';
- const url="https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=es&gl=ES&ceid=ES:es";
- let xml;try{const r=await fetch(url);if(!r.ok)continue;xml=await r.text()}catch{continue}
+const feeds=new Array(clubs.length);
+let nextFeed=0;
+await Promise.all(Array.from({length:6},async()=>{
+ while(true){
+  const index=nextFeed++;
+  if(index>=clubs.length)break;
+  const [club,domain]=clubs[index];
+  const q='site:'+domain+' (fichaje OR incorpora OR contrata OR renueva OR renovación OR cesión OR cedido OR traspaso OR rescinde OR "contrato profesional" OR "firma por") "'+club+'"';
+  const url="https://news.google.com/rss/search?q="+encodeURIComponent(q)+"&hl=es&gl=ES&ceid=ES:es";
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{
+   const r=await fetch(url,{signal:controller.signal});
+   if(!r.ok){feeds[index]={club,domain,xml:"",error:"HTTP "+r.status};continue;}
+   feeds[index]={club,domain,xml:await r.text(),error:""};
+  }catch(error){feeds[index]={club,domain,xml:"",error:error?.name||"fetch"};}
+  finally{clearTimeout(timeout);}
+ }
+}));
+const failedFeeds=feeds.filter(x=>x?.error).length;
+let scannedItems=0,officialItems=0,candidateItems=0;
+for(const feed of feeds){
+ const {club,domain,xml}=feed;
  for(const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)){
+  scannedItems++;
   const item=m[1],title=get(item,"title"),link=get(item,"link"),date=get(item,"pubDate"),src=item.match(/<source[^>]*url=["']([^"']+)["']/i),source=src?decode(src[1]):"";
-  if(!title||!link||!relevant(title)||!official(host(source),domain))continue;
+  if(!title||!link||!official(host(source),domain))continue;
+  officialItems++;
+  if(!relevant(title))continue;
+  candidateItems++;
   // Evita rescatar noticias antiguas del RSS: solo noticias oficiales de los últimos 7 días.
   const publishedAt=new Date(date);if(!date||!Number.isFinite(publishedAt.getTime())||publishedAt.getTime()<Date.now()-7*86400000||publishedAt.getTime()>Date.now()+86400000)continue;
   const id=hash(link);if(seen.has(id))continue;
@@ -107,4 +130,4 @@ for(const [club,domain] of clubs){
   console.log("Publicado:",club,title,"(solo mercado general)");
  }
 }
-console.log("Mercado de fichajes: "+clubs.length+" clubes comprobados; "+added+" noticias añadidas como respuestas en "+threadBySubforum.size+" hilos de mercado.");
+console.log("Mercado de fichajes: "+clubs.length+" clubes; "+(clubs.length-failedFeeds)+" fuentes RSS OK; "+failedFeeds+" con error; "+scannedItems+" elementos RSS; "+officialItems+" de fuentes oficiales; "+candidateItems+" candidatos de fichajes; "+added+" publicaciones añadidas en "+threadBySubforum.size+" hilos.");
