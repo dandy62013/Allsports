@@ -58,7 +58,7 @@ async function runMoto(){
   const events=Array.isArray(pair[0])?pair[0]:(Array.isArray(pair[0]?.events)?pair[0].events:[]);
   const categories=Array.isArray(pair[1])?pair[1]:(Array.isArray(pair[1]?.categories)?pair[1].categories:(Array.isArray(pair[1]?.data)?pair[1].data:[]));
   const category=categories.find(x=>{const n=normCategory(x.name||x.short_name||x.abbreviation||"");return n===wanted||n.includes(wanted)||wanted.includes(n);});
-  console.log("MotoGP API temporada:",JSON.stringify({year:candidate.year,current:candidate.current,categories:categories.map(x=>x.name||x.short_name||x.abbreviation),events:events.length,matched:Boolean(category)}));
+  console.log("MotoGP API temporada:",JSON.stringify({year:candidate.year,current:candidate.current,categories:categories.map(x=>x.name||x.short_name||x.abbreviation),events:events.length,matched:Boolean(category),eventDates:Number(candidate.year)===2026?events.map(e=>({name:e.name||e.sponsored_name,date:e.date,startDate:e.startDate,endDate:e.endDate})):undefined}));
   if(category?.id)sources.push({season:candidate,events,category});
  }
  if(!sources.length)throw new Error("No se encontró la categoría "+CONFIG.category+" en las últimas temporadas de MotoGP.");
@@ -69,7 +69,7 @@ async function runMoto(){
   const eventId=ev.id||ev.event_id||ev.toad_api_uuid;if(!eventId)continue;
   const eventUuid=eventId;
   const ss=await json(base+"/results/sessions?eventUuid="+encodeURIComponent(eventUuid)+"&categoryUuid="+encodeURIComponent(category.id),{headers:h});
-  if(!Array.isArray(ss)||!ss.length)continue;
+  if(!Array.isArray(ss)||!ss.length){if(Number(season.year)===2026)console.log("Moto evento sin sesiones:",CONFIG.category,ev.name||ev.sponsored_name,eventId);continue;}
   const apiOrdered=ss.filter(x=>x.date).sort((a,b)=>new Date(a.date)-new Date(b.date));if(!apiOrdered.length)continue;
   const venue=ev.circuit?.name||ev.circuit_name||"Circuito por confirmar",country=ev.country?.name||"",title=ev.sponsored_name||ev.name||ev.short_name||"Gran Premio";
   const ordered=apiOrdered;
@@ -137,7 +137,8 @@ async function runF1(){
   }
   if(raceComp&&state(raceComp)==="post"){
    const summary=await json(base+"/summary?event="+encodeURIComponent(e.id)).catch(()=>null);
-   const summaryRace=(summary?.competitions||[]).find(c=>/\brace\b|^rac$/i.test(label(c)));
+   const summaryRace=(summary?.competitions||[]).find(c=>/\brace\b|^rac$|carrera|grand prix/i.test(label(c)));
+   console.log("F1 datos carrera:",JSON.stringify({event:e.name,raceLabel:label(raceComp),raceState:state(raceComp),raceCompetitors:raceComp.competitors?.length||0,summaryKeys:Object.keys(summary||{}),summaryCompetitions:(summary?.competitions||[]).map(c=>({label:label(c),competitors:c.competitors?.length||0})),summaryRace:Boolean(summaryRace)}));
    const competitors=raceComp.competitors?.length?raceComp.competitors:(summaryRace?.competitors||[]);
    const ordered=[...competitors].sort((a,b)=>(a.order||a.position||999)-(b.order||b.position||999));
    const result=fmtRows(ordered,x=>{const name=x.athlete?.displayName||x.driver?.displayName||x.team?.displayName||x.displayName;if(!name)return null;return (x.order||x.position||"—")+". "+name+(x.score?" · "+x.score:"")});
