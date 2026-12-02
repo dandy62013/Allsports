@@ -35,7 +35,8 @@ async function addReply(postId,kind,id,title,lines,replaceExisting=false){
  if(!postId)return false;
  const content=[marker(kind,id),title,...lines,"",FOOTER].join("\n");
  if(content.length>1000){console.log("Aviso: "+kind+" supera 1000 caracteres; se omite sin recortar.");return false}
- const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);\n const existing=replies.find(r=>r.post_id===postId&&(r.content||"").includes(prefix));
+ const prefix="[[ASMOTOR:"+MODE.toUpperCase()+":"+kind+":"+replyEventKey(id);
+ const existing=replies.find(r=>r.post_id===postId&&(r.content||"").includes(prefix));
  if(existing){
   if(!replaceExisting||existing.content===content)return false;
   await json(SUPABASE_URL+"/rest/v1/replies?id=eq."+encodeURIComponent(existing.id),{method:"PATCH",headers:{...auth,Prefer:"return=minimal"},body:JSON.stringify({content})});
