@@ -288,7 +288,7 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
 
 /* Cada respuesta: mensaje y ficha del autor en dos tarjetas paralelas */
 .forum-reply{padding:0!important;background:transparent!important;border:0!important;border-radius:0!important}
-.forum-reply-layout{display:grid!important;grid-template-columns:minmax(0,1fr) 230px!important;grid-template-areas:'message author'!important;gap:14px!important;align-items:stretch!important}
+.forum-reply-layout{display:grid!important;grid-template-columns:minmax(0,1fr) 270px!important;grid-template-areas:'message author'!important;gap:14px!important;align-items:stretch!important}
 .forum-reply-main{grid-area:message;min-width:0;padding:15px 17px;background:linear-gradient(145deg,#17232c,#0b1117 82%);border:1px solid #35434d;border-left:3px solid var(--lime);border-radius:10px;display:flex;flex-direction:column;gap:10px}
 .forum-reply-main .forum-reply-content{flex:1;min-width:0}
 .forum-reply-main>small{margin-top:auto;padding-top:8px;border-top:1px solid rgba(255,255,255,.09)}
@@ -424,6 +424,20 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
  .forum-reply{padding:13px 12px 11px}
 }
 
+
+/* La ficha de cada respuesta tiene el mismo tamaño y jerarquía que la del autor del tema */
+.forum-reply-layout{grid-template-columns:minmax(0,1fr) 270px!important;gap:26px!important;align-items:stretch!important}
+.forum-reply-author-card{padding:20px 17px!important;background:linear-gradient(155deg,#17232c,#0b1117 72%)!important;border:1px solid #35434d!important;border-top:3px solid var(--lime)!important;border-radius:12px!important;box-shadow:0 12px 30px #0004!important;justify-content:center!important;gap:0!important}
+.forum-reply-author-card .forum-reply-avatar{width:76px!important;height:76px!important;margin:0 auto 12px!important;border:2px solid var(--lime)!important;box-shadow:0 0 0 5px #d5ff3f12!important}
+.forum-reply-author-name{font:800 21px 'Barlow Condensed',sans-serif!important;color:#f5f7f8!important;margin:0 0 5px!important}
+.forum-reply-author-caption{font-size:10px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase}
+.forum-reply-author-count-number{font:900 32px 'Barlow Condensed',sans-serif;color:var(--lime);margin:14px 0 0;line-height:1}
+.forum-reply-author-count-label{font-size:11px;color:#b9c3ca;margin-top:4px}
+.forum-reply-author-rank{width:100%;margin:15px 0 0;padding:10px 8px;border:1px solid #d5ff3f55;border-radius:8px;background:#d5ff3f0d;color:var(--lime);font:900 19px 'Barlow Condensed',sans-serif;letter-spacing:.8px;text-transform:uppercase}
+.forum-reply-author-rank-caption{font-size:10px;color:#aab5bd;margin-top:6px;line-height:1.5}
+.forum-reply-author-progress{width:100%;height:5px;margin:14px 0 0;background:#29343c;border-radius:99px;overflow:hidden}
+.forum-reply-author-progress span{display:block;height:100%;background:var(--lime);border-radius:99px}
+@media(max-width:850px){.forum-reply-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:'author' 'message'!important;gap:14px!important}.forum-reply-author-card{position:static;display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto auto auto;gap:0 13px!important;align-items:center;text-align:left;padding:13px!important}.forum-reply-author-card .forum-reply-avatar{grid-row:1/5;width:54px!important;height:54px!important;margin:0!important}.forum-reply-author-name{font-size:18px!important;margin:0!important}.forum-reply-author-caption{font-size:9px}.forum-reply-author-count-number{font-size:22px;margin:2px 0 0}.forum-reply-author-count-label{font-size:10px}.forum-reply-author-rank{grid-column:1/-1;margin:10px 0 0;text-align:center;padding:7px;font-size:17px}.forum-reply-author-rank-caption{grid-column:1/-1;text-align:center;margin-top:4px}.forum-reply-author-progress{grid-column:1/-1;margin-top:9px}}
 </style></head>
 <body>
 <header><div class="wrap top"><a class="logo" href="../"><i>◆</i> ALLSPORTS</a><nav aria-label="Navegación"><a class="news-nav" href="../">INICIO</a><a class="news-nav active" href="./">FORO</a><a href="../#noticias" class="news-nav">NOTICIAS</a><a href="../#comunidad" class="nav-cta">ÚNETE ↗</a></nav></div></header>
@@ -1133,12 +1147,16 @@ function getCommunityRank(count){
 function createForumReplyAuthorCard(reply,username,isBot){
  const count=isBot?0:getCommunityMessageCount(reply.user_id);
  const rank=getCommunityRank(count);
- const card=document.createElement('aside');card.className='forum-reply-author-card';card.setAttribute('aria-label','Autor de la respuesta');
+ const card=document.createElement('aside');card.className='forum-reply-author-card';card.setAttribute('aria-label','Perfil del autor de la respuesta');
  const avatar=createForumAvatar(reply.profiles?.avatar_url,username);avatar.classList.add('forum-reply-avatar');
  const name=document.createElement('div');name.className='forum-reply-author-name';name.textContent=username;
- const total=document.createElement('div');total.className='forum-reply-author-count';total.textContent=count.toLocaleString('es-ES')+' mensajes en la comunidad';
+ const caption=document.createElement('div');caption.className='forum-reply-author-caption';caption.textContent='Autor de la respuesta';
+ const total=document.createElement('div');total.className='forum-reply-author-count-number';total.textContent=count.toLocaleString('es-ES');
+ const totalLabel=document.createElement('div');totalLabel.className='forum-reply-author-count-label';totalLabel.textContent='mensajes en la comunidad';
  const rankLabel=document.createElement('div');rankLabel.className='forum-reply-author-rank';rankLabel.textContent=isBot?'Cuenta oficial':rank.name;
- card.append(avatar,name,total,rankLabel);return card;
+ const rankCaption=document.createElement('div');rankCaption.className='forum-reply-author-rank-caption';rankCaption.textContent=isBot?'Publicaciones automáticas de ALLSPORTS':(rank.next?'Siguiente nivel: '+rank.next.name+' · '+rank.next.min.toLocaleString('es-ES')+' mensajes':'Nivel máximo alcanzado');
+ const progress=document.createElement('div');progress.className='forum-reply-author-progress';const fill=document.createElement('span');fill.style.width=rank.progress+'%';progress.append(fill);
+ card.append(avatar,name,caption,total,totalLabel,rankLabel,rankCaption,progress);return card;
 }
 function createForumAuthorCard(post){
  const isBot=isAllsportsBotContent(post.content);
