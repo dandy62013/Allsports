@@ -124,9 +124,9 @@ section.content{padding:82px 0}.section-top{display:flex;justify-content:space-b
 .app-view{display:none}.app-view.active{display:block}
 .media-label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin:10px 0 6px}.media-input,.media-link{display:block;width:100%;background:#090f15;border:1px solid #35414c;color:white;padding:10px;margin-bottom:10px}.media-input{font-size:12px}.forum-media-image{display:block;width:auto;max-width:100%;max-height:460px;object-fit:contain;margin:12px 0;border:1px solid var(--line)}.forum-link-card{display:block;padding:12px;margin:12px 0;background:#17232d;border:1px solid #34414d;color:var(--lime);overflow-wrap:anywhere}.forum-video{width:100%;max-width:680px;aspect-ratio:16/9;border:0;margin:12px 0;background:#000}
 
-.forum-thread-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:26px;align-items:start;margin-top:8px}
-.forum-thread-content{min-width:0}
-.forum-author-card{position:sticky;top:22px;padding:20px 17px;background:linear-gradient(155deg,#17232c,#0b1117 72%);border:1px solid #35434d;border-top:3px solid var(--lime);border-radius:12px;box-shadow:0 12px 30px #0004;text-align:center}
+.forum-thread-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-areas:'content profile';gap:26px;align-items:start;margin-top:8px}
+.forum-thread-content{min-width:0;grid-area:content}
+.forum-author-card{grid-area:profile;position:sticky;top:22px;padding:20px 17px;background:linear-gradient(155deg,#17232c,#0b1117 72%);border:1px solid #35434d;border-top:3px solid var(--lime);border-radius:12px;box-shadow:0 12px 30px #0004;text-align:center}
 .forum-author-card .forum-author-avatar{width:76px;height:76px;margin:0 auto 12px;border:2px solid var(--lime);box-shadow:0 0 0 5px #d5ff3f12}
 .forum-author-name{color:#f5f7f8;font:800 21px 'Barlow Condensed',sans-serif;overflow-wrap:anywhere;margin:0 0 5px}
 .forum-author-caption{font-size:10px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase}
@@ -136,7 +136,7 @@ section.content{padding:82px 0}.section-top{display:flex;justify-content:space-b
 .forum-author-rank-caption{font-size:10px;color:#aab5bd;margin-top:6px;line-height:1.5}
 .forum-author-progress{height:5px;margin:14px 0 0;background:#29343c;border-radius:99px;overflow:hidden}
 .forum-author-progress span{display:block;height:100%;background:var(--lime);border-radius:99px}
-@media(max-width:850px){.forum-thread-layout{grid-template-columns:minmax(0,1fr);gap:14px}.forum-author-card{position:static;grid-row:1;display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 13px;align-items:center;text-align:left;padding:13px}.forum-author-card .forum-author-avatar{grid-row:1/4;width:54px;height:54px;margin:0}.forum-author-name{font-size:18px;margin:0}.forum-author-caption{font-size:9px}.forum-author-count{font-size:22px;margin:2px 0 0}.forum-author-count-label{font-size:10px}.forum-author-rank{grid-column:1/-1;margin:10px 0 0;text-align:center;padding:7px}.forum-author-rank-caption{grid-column:1/-1;text-align:center;margin-top:4px}.forum-author-progress{grid-column:1/-1;margin-top:9px}}
+@media(max-width:850px){.forum-thread-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:'profile' 'content';gap:14px}.forum-author-card{position:static;display:grid;grid-template-columns:58px minmax(0,1fr);gap:0 13px;align-items:center;text-align:left;padding:13px}.forum-author-card .forum-author-avatar{grid-row:1/4;width:54px;height:54px;margin:0}.forum-author-name{font-size:18px;margin:0}.forum-author-caption{font-size:9px}.forum-author-count{font-size:22px;margin:2px 0 0}.forum-author-count-label{font-size:10px}.forum-author-rank{grid-column:1/-1;margin:10px 0 0;text-align:center;padding:7px}.forum-author-rank-caption{grid-column:1/-1;text-align:center;margin-top:4px}.forum-author-progress{grid-column:1/-1;margin-top:9px}}
 
 .forum-post{border-top:1px solid var(--line);padding:16px 0}
 .forum-post h4{font:700 21px 'Barlow Condensed',sans-serif;margin:7px 0;color:#f5f7f8}
