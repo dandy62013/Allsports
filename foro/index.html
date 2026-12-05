@@ -1118,6 +1118,42 @@ function renderTennisRankingTemplate(target,value){
  const tbody=document.createElement('tbody');rows.forEach(row=>{const tr=document.createElement('tr');row.forEach((x,i)=>{const td=document.createElement('td');td.textContent=x;if(i===3){td.className=/^↑/.test(x)?'ranking-up':/^↓/.test(x)?'ranking-down':'ranking-same';}tr.append(td)});tbody.append(tr)});table.append(tbody);card.append(table);
  const foot=document.createElement('div');foot.className='tennis-ranking-foot';foot.textContent='Fuente: ESPN · Flechas respecto a la clasificación de hace 15 días';card.append(foot);target.append(card);return true;
 }
+function translateFootballGoalComment(value){
+ let text=String(value||'').trim();
+ const replacements=[
+  [/^Goal!\s*/i,'¡Gol! '],
+  [/\bconverts the penalty with a right footed shot\b/gi,'transforma el penalti con un disparo con la derecha'],
+  [/\bconverts the penalty with a left footed shot\b/gi,'transforma el penalti con un disparo con la izquierda'],
+  [/\bpenalty with a right footed shot\b/gi,'penalti con un disparo con la derecha'],
+  [/\bpenalty with a left footed shot\b/gi,'penalti con un disparo con la izquierda'],
+  [/\bheader from very close range\b/gi,'remate de cabeza a bocajarro'],
+  [/\bheaded shot from very close range\b/gi,'remate de cabeza a bocajarro'],
+  [/\bright footed shot\b/gi,'disparo con la derecha'],
+  [/\bleft footed shot\b/gi,'disparo con la izquierda'],
+  [/\bshot from very close range\b/gi,'disparo a bocajarro'],
+  [/\bshot from outside the box\b/gi,'disparo desde fuera del área'],
+  [/\bshot from the centre of the box\b/gi,'disparo desde el centro del área'],
+  [/\bto the centre of the goal\b/gi,'al centro de la portería'],
+  [/\bto the bottom right corner\b/gi,'al ángulo inferior derecho'],
+  [/\bto the bottom left corner\b/gi,'al ángulo inferior izquierdo'],
+  [/\bto the top right corner\b/gi,'a la escuadra derecha'],
+  [/\bto the top left corner\b/gi,'a la escuadra izquierda'],
+  [/\bto the bottom corner\b/gi,'junto al palo'],
+  [/\bAssisted by\s+([^.,]+?)\s+with a headed pass following a corner\b/gi,'Asistencia de $1 con un pase de cabeza tras un saque de esquina'],
+  [/\bAssisted by\s+([^.,]+?)\s+following a corner\b/gi,'Asistencia de $1 tras un saque de esquina'],
+  [/\bAssisted by\s+([^.,]+?)\s+with a cross\b/gi,'Asistencia de $1 con un centro'],
+  [/\bAssisted by\s+([^.,]+?)\s+with a through ball\b/gi,'Asistencia de $1 con un pase al espacio'],
+  [/\bAssisted by\s+([^.,]+?)\s+with a headed pass\b/gi,'Asistencia de $1 con un pase de cabeza'],
+  [/\bAssisted by\s+([^.,]+?)\b/gi,'Asistencia de $1'],
+  [/\bfollowing a corner\b/gi,'tras un saque de esquina'],
+  [/\bwith a cross\b/gi,'con un centro'],
+  [/\bfrom very close range\b/gi,'a bocajarro'],
+  [/\bwith a right footed shot\b/gi,'con un disparo con la derecha'],
+  [/\bwith a left footed shot\b/gi,'con un disparo con la izquierda']
+ ];
+ for(const [pattern,replacement] of replacements)text=text.replace(pattern,replacement);
+ return text.replace(/\s{2,}/g,' ').trim();
+}
 function renderUniversalResultTemplate(target,value){
  const source=String(value||'').replace(/\\\\?\r?\n/g,'\n').replace(/\\/g,'').replace(/— ALLSPORTS Bot · Datos: ESPN/g,'').replace(/\[\[[^\]]+\]\]/g,'').trim();
  if(!/RESULTADO FINAL/i.test(source)||!/^MARCADOR\s*\|/mi.test(source))return false;
@@ -1136,7 +1172,7 @@ function renderUniversalResultTemplate(target,value){
  const numbers=document.createElement('div');numbers.className='as-result-numbers';numbers.textContent=(score[1]||'—')+' – '+(score[2]||'—');
  const away=document.createElement('div');away.className='as-result-team';away.textContent=score[3]||'Visitante';match.append(home,numbers,away);card.append(match);
  const details=document.createElement('div');details.className='as-result-details';
- if(goals.length){const block=document.createElement('div');block.className='as-result-detail';const label=document.createElement('b');label.textContent='GOLEADORES';const list=document.createElement('div');list.className='as-result-goals';goals.forEach(goal=>{const item=document.createElement('div');item.className='as-result-goal';item.textContent=goal;list.append(item)});block.append(label,list);details.append(block);}
+ if(goals.length){const block=document.createElement('div');block.className='as-result-detail';const label=document.createElement('b');label.textContent='GOLEADORES';const list=document.createElement('div');list.className='as-result-goals';goals.forEach(goal=>{const item=document.createElement('div');item.className='as-result-goal';item.textContent=translateFootballGoalComment(goal);list.append(item)});block.append(label,list);details.append(block);}
  [[ 'ESTADIO',stadium,'🏟️' ],[ 'COMPETICIÓN',competition,'🏆' ]].forEach(([label,value,emoji])=>{if(!value)return;const block=document.createElement('div');block.className='as-result-detail';const heading=document.createElement('b');heading.textContent=emoji+' '+label;const text=document.createElement('span');text.textContent=value;block.append(heading,text);details.append(block);});
  if(details.childNodes.length)card.append(details);
  const note=lines.find(x=>/^(El encuentro ha terminado|¿Qué valoración|¿Cómo valoráis)/i.test(x));if(note){const p=document.createElement('p');p.className='as-result-note';p.textContent=note;card.append(p);}
