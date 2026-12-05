@@ -51,7 +51,7 @@ const imageFrom=item=>{
  return "";
 };
 const hash=x=>{let h=2166136261;for(const c of x){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,"0")+(Math.imul(h^0x45d9f3b,0x27d4eb2d)>>>0).toString(16).padStart(8,"0")};
-const MARKET_SUBFORUMS=["Masculino · Primera División","Masculino · Segunda División","Masculino · Fútbol internacional","Femenino · Mercado de fichajes"];
+const MARKET_SUBFORUMS=["General","Masculino · Primera División","Masculino · Segunda División","Masculino · Fútbol internacional","Femenino · Mercado de fichajes"];
 const secondDivisionClubs=new Set(["Albacete","Almería","Andorra","Burgos","Cádiz","Castellón","Celta Fortuna","Ceuta","Córdoba","Eibar","Eldense","Girona","Granada","Las Palmas","Leganés","Mallorca","Oviedo","Real Sociedad B","Sabadell","Sporting","Tenerife","Valladolid"]);
 const womenClubNames=new Set(["Granada Femenino","Levante Las Planas","Valencia Femenino","UDG Tenerife"]);
 const internationalClubNames=new Set(["Liverpool","Manchester City","Manchester United","Arsenal","Chelsea","Tottenham","Bayern Múnich","Borussia Dortmund","Paris Saint-Germain","Inter de Milán","Juventus","AC Milan","Benfica","Porto","Ajax"]);
@@ -59,7 +59,7 @@ const marketCategory=(club,title)=>{
  const t=String(title||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  if(womenClubNames.has(club)||/\b(femenino|femenina|women|womens|ladies)\b/.test(t))return MARKET_SUBFORUMS[3];
  if(internationalClubNames.has(club))return MARKET_SUBFORUMS[2];
- if(secondDivisionClubs.has(club))return MARKET_SUBFORUMS[1];
+ if(secondDivisionClubs.has(club))return MARKET_SUBFORUMS[2];
  return MARKET_SUBFORUMS[0];
 };
 const [posts,replies]=await Promise.all([
