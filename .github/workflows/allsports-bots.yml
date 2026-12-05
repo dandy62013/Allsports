@@ -7,6 +7,7 @@ on:
       - "bots/tennis-bot.mjs"
       - "bots/transfers-bot.mjs"
       - "bots/primera-bot.mjs"
+      - "bots/segunda-bot.mjs"
       - ".github/workflows/allsports-bots.yml"
   workflow_dispatch:
   schedule:
@@ -53,7 +54,6 @@ jobs:
 
   segunda:
     needs: validate
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
