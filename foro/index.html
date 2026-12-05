@@ -1311,7 +1311,7 @@ function createForumAuthorCard(post){
  const name=document.createElement('div');name.className='forum-author-name';name.textContent=username;
  const caption=document.createElement('div');caption.className='forum-author-caption';caption.textContent='Autor del tema';
  const total=document.createElement('div');total.className='forum-author-count';total.textContent=count.toLocaleString('es-ES');
- const totalLabel=document.createElement('div');totalLabel.className='forum-author-count-label';totalLabel.textContent='mensajes en la comunidad';
+ const totalLabel=document.createElement('div');totalLabel.className='forum-author-count-label';totalLabel.textContent='Mensajes en la comunidad';
  const rankLabel=document.createElement('div');rankLabel.className='forum-author-rank';rankLabel.textContent=isBot?'Cuenta oficial':rank.name;
  const rankCaption=document.createElement('div');rankCaption.className='forum-author-rank-caption';rankCaption.textContent=isBot?'Publicaciones automáticas de ALLSPORTS':(rank.next?'Siguiente nivel: '+rank.next.name+' · '+rank.next.min.toLocaleString('es-ES')+' mensajes':'Nivel máximo alcanzado');
  const progress=document.createElement('div');progress.className='forum-author-progress';const fill=document.createElement('span');fill.style.width=rank.progress+'%';progress.append(fill);
