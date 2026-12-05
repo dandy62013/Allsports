@@ -80,7 +80,7 @@ for(const subforum of MARKET_SUBFORUMS){
  }
  if(thread?.id)threadBySubforum.set(subforum,thread);
 }
-let added=0;
+let added=0,recentItems=0,duplicateItems=0,staleItems=0,invalidDateItems=0,noTargetItems=0;
 
 const feeds=new Array(clubs.length);
 let nextFeed=0;
@@ -113,13 +113,15 @@ for(const feed of feeds){
   if(!relevant(title))continue;
   candidateItems++;
   // Evita rescatar noticias antiguas del RSS: solo noticias oficiales de los últimos 7 días.
-  const publishedAt=new Date(date);if(!date||!Number.isFinite(publishedAt.getTime())||publishedAt.getTime()<Date.now()-7*86400000||publishedAt.getTime()>Date.now()+86400000)continue;
-  const id=hash(link);if(seen.has(id))continue;
+  const publishedAt=new Date(date);if(!date||!Number.isFinite(publishedAt.getTime())){invalidDateItems++;continue;}
+  if(publishedAt.getTime()<Date.now()-14*86400000||publishedAt.getTime()>Date.now()+86400000){staleItems++;continue;}
+  recentItems++;
+  const id=hash(link);if(seen.has(id)){duplicateItems++;continue;}
   const when=new Date(date),dateText=Number.isNaN(when.getTime())?"Fecha no indicada":when.toLocaleString("es-ES",{timeZone:"Europe/Madrid",dateStyle:"medium",timeStyle:"short"});
   const cleanTitle=shortTitle(title,club);
   const imageUrl=imageFrom(item);
   const target=transferTarget(title);
-  if(!target)continue;
+  if(!target){noTargetItems++;continue;}
   const text=["🟢 "+club.toUpperCase()+" | "+transferType(title)+": "+target.toUpperCase(),"JUGADOR/A | "+target,"DETALLE | "+cleanTitle,"FECHA | "+dateText,"COMUNICADO OFICIAL | [Leer noticia]("+link+")","","— ALLSPORTS Informador","[[AS-TRANSFER:"+id+"]]"].join("\n").slice(0,990);
   const subforum=marketCategory(club,title);
    const thread=threadBySubforum.get(subforum);
@@ -130,4 +132,4 @@ for(const feed of feeds){
   console.log("Publicado:",club,title,"(solo mercado general)");
  }
 }
-console.log("Mercado de fichajes: "+clubs.length+" clubes; "+(clubs.length-failedFeeds)+" fuentes RSS OK; "+failedFeeds+" con error; "+scannedItems+" elementos RSS; "+officialItems+" de fuentes oficiales; "+candidateItems+" candidatos de fichajes; "+added+" publicaciones añadidas en "+threadBySubforum.size+" hilos.");
+console.log("Mercado de fichajes: "+clubs.length+" clubes; "+(clubs.length-failedFeeds)+" fuentes RSS OK; "+failedFeeds+" con error; "+scannedItems+" elementos RSS; "+officialItems+" de fuentes oficiales; "+candidateItems+" candidatos; "+recentItems+" dentro de 14 días; "+duplicateItems+" ya publicados; "+staleItems+" antiguos/futuros; "+invalidDateItems+" sin fecha válida; "+noTargetItems+" sin jugador identificable; "+added+" publicaciones añadidas en "+threadBySubforum.size+" hilos.");
