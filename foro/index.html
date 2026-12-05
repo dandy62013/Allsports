@@ -461,6 +461,30 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
  .forum-reply-author-count-number{font-size:22px;margin:2px 0 0}
  .forum-reply-author-rank,.forum-reply-author-rank-caption,.forum-reply-author-progress{grid-column:1/-1}
 }
+
+/* Ajustes de legibilidad y jerarquía de las fichas de autor */
+.forum-author-card .forum-author-avatar,
+.forum-reply-author-card .forum-reply-avatar{width:76px!important;height:76px!important;object-fit:cover;flex-shrink:0}
+.forum-author-name,.forum-reply-author-name{font-size:23px!important;line-height:1.08}
+.forum-author-caption,.forum-reply-author-caption{font-size:11px!important;letter-spacing:1.1px}
+.forum-author-count,.forum-reply-author-count-number{font-size:34px!important;line-height:1}
+.forum-author-count-label,.forum-reply-author-count-label{font-size:12px!important;line-height:1.35}
+.forum-author-rank,.forum-reply-author-rank{
+ display:table!important;width:auto!important;max-width:100%;margin:8px auto 0!important;
+ padding:4px 12px!important;border-radius:7px;font-size:15px!important;
+ line-height:1.15;letter-spacing:.5px;white-space:normal
+}
+.forum-author-rank-caption,.forum-reply-author-rank-caption{font-size:11px!important;line-height:1.45;margin-top:6px!important}
+.forum-author-progress,.forum-reply-author-progress{height:6px;margin-top:10px!important}
+.forum-post-meta{font-size:12px!important}
+@media(max-width:850px){
+ .forum-post-layout>.forum-author-card .forum-author-avatar,
+ .forum-reply-author-card .forum-reply-avatar{width:60px!important;height:60px!important}
+ .forum-author-name,.forum-reply-author-name{font-size:20px!important}
+ .forum-author-count,.forum-reply-author-count-number{font-size:28px!important}
+ .forum-author-rank,.forum-reply-author-rank{font-size:14px!important;padding:4px 10px!important}
+}
+
 </style></head>
 <body>
 <header><div class="wrap top"><a class="logo" href="../"><i>◆</i> ALLSPORTS</a><nav aria-label="Navegación"><a class="news-nav" href="../">INICIO</a><a class="news-nav active" href="./">FORO</a><a href="../#noticias" class="news-nav">NOTICIAS</a><a href="../#comunidad" class="nav-cta">ÚNETE ↗</a></nav></div></header>
@@ -1222,7 +1246,7 @@ function renderForumTopics(){
   const title=document.createElement('h4');title.textContent=forumDisplayTitle(x.content);
   const body=document.createElement('div');body.className='forum-post-body';const botPost=isAllsportsBotContent(x.content);if(botPost&&(isTennisRankingPost(x)||/\[\[ASTENIS:RANKING:/.test(x.content||'')))renderTennisRankingTemplate(body,x.content);else if(botPost&&/\[\[ASMOTOR:/.test(x.content||''))renderMotorTemplate(body,getBotBody(x.content));else if(botPost&&(/\[\[ASB2:|\[\[NBA_RESUMEN:/.test(x.content||'')))renderBotTemplate(body,getBotBody(x.content));else if(botPost&&/\[\[AS-[^\]]+:PREVIA:/.test(x.content||''))renderFootballPreviewTemplate(body,x.content);else if(botPost&&/\[\[ASGOLF:/.test(x.content||''))renderForumText(body,x.content);else body.textContent=botPost?getBotBody(x.content):forumPostBodyContent(x.content);
   article.append(tag,title,body);if(currentUser&&(currentUser.id===x.user_id||isForumAdmin)){const deleteTopic=document.createElement('button');deleteTopic.type='button';deleteTopic.className='forum-text-button';deleteTopic.textContent='Borrar hilo';deleteTopic.addEventListener('click',()=>deleteForumPost(x));article.append(deleteTopic);}if(!isTennisRankingPost(x)&&!/\[\[ASTENIS:RANKING:(ATP|WTA):/.test(x.content||''))renderForumAttachments(x,article);
-  const meta=document.createElement('div');meta.className='forum-post-meta';meta.append(createForumAvatar(null,isAllsportsBotContent(x.content)?'Informador':(x.profiles?.username||'Aficionado ALLSPORTS')));const metaText=document.createElement('span');metaText.textContent=((isAllsportsBotContent(x.content))?'Informador':(x.profiles?.username||'Aficionado ALLSPORTS'))+' · '+getCommunityMessageCount(x.user_id)+' mensajes en la comunidad · '+(x.created_at?new Date(x.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Fecha no disponible');
+  const meta=document.createElement('div');meta.className='forum-post-meta';const metaText=document.createElement('span');metaText.textContent=((isAllsportsBotContent(x.content))?'Informador':(x.profiles?.username||'Aficionado ALLSPORTS'))+' · '+getCommunityMessageCount(x.user_id)+' mensajes en la comunidad · '+(x.created_at?new Date(x.created_at).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'}):'Fecha no disponible');
   article.append(meta,createForumReactionBar('post',x.id));
   const authorCard=createForumAuthorCard(x);
   const postLayout=document.createElement('div');postLayout.className='forum-post-layout';
@@ -1261,7 +1285,7 @@ function renderForumTopics(){
   const hint=document.createElement('span');hint.className='forum-reply-hint';hint.textContent='Participa en la conversación';
   const send=document.createElement('button');send.type='submit';send.className='btn secondary';send.textContent='Responder ↗';actions.append(hint,send);form.append(field,fileLabel,link,actions);
   form.addEventListener('submit',async e=>{e.preventDefault();const content=field.value.trim(),picked=file.files[0],rawLink=link.value.trim();if(!content&&!picked&&!rawLink){field.focus();return;}if(!currentUser){hint.textContent='Inicia sesión en Inicio para responder.';return;}let link_url=null;if(rawLink){try{const u=new URL(rawLink);if(!['http:','https:'].includes(u.protocol))throw new Error();link_url=u.href;}catch{hint.textContent='El enlace debe empezar por https:// o http://';return;}}if(picked){if(!['image/jpeg','image/png','image/webp','image/gif'].includes(picked.type)){hint.textContent='Formato no permitido. Usa JPG, PNG, WEBP o GIF.';return;}if(picked.size>10*1024*1024){hint.textContent='La foto no puede superar 10 MB.';return;}}send.disabled=true;send.textContent='Enviando…';hint.textContent='Publicando respuesta…';let media_url=null,media_type=null;if(picked){const safeName=picked.name.toLowerCase().replace(/[^a-z0-9._-]/g,'-');const path=currentUser.id+'/'+Date.now()+'-'+safeName;const {error:uploadError}=await supabaseClient.storage.from('forum-media').upload(path,picked,{upsert:false,contentType:picked.type});if(uploadError){send.disabled=false;send.textContent='Responder ↗';hint.textContent='No se pudo subir la foto: '+uploadError.message;return;}media_url=supabaseClient.storage.from('forum-media').getPublicUrl(path).data.publicUrl;media_type='image';}else if(link_url){const host=new URL(link_url).hostname.toLowerCase();media_type=/youtube|youtu\\.be|vimeo|tiktok|instagram|twitch|x\\.com|twitter/.test(host)?'video':'link';}const {error}=await supabaseClient.from('replies').insert({post_id:x.id,user_id:currentUser.id,content:content||'Contenido compartido',media_url,media_type,link_url});send.disabled=false;send.textContent='Responder ↗';if(error){hint.textContent='No se pudo enviar: '+error.message;return;}forumReplyPages[x.id]=Math.max(1,Math.ceil((replies.length+1)/FORUM_MESSAGES_PER_PAGE));await loadPosts();});
-  thread.append(form);contentColumn.append(thread);layout.append(contentColumn,authorCard);forumTopics.append(layout);
+  thread.append(form);contentColumn.append(thread);layout.append(contentColumn);forumTopics.append(layout);
  });
 }
 addForumEmojiPicker(document.getElementById('forumMessage'),document.getElementById('forumTopicEmoji'));
