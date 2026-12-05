@@ -722,10 +722,9 @@ document.querySelectorAll('[data-sport]').forEach(c=>c.addEventListener('click',
 
 /* Navegación y temas del foro */
 const laLigaTeams=["Athletic Club","Atlético de Madrid","CA Osasuna","Celta","Deportivo Alavés","Elche CF","FC Barcelona","Getafe CF","Levante UD","Málaga CF","Racing de Santander","Rayo Vallecano","RC Deportivo","RCD Espanyol","Real Betis","Real Madrid","Real Sociedad","Sevilla FC","Valencia CF","Villarreal CF"];
-const segundaTeams=["Albacete","Almería","FC Andorra","Burgos CF","Cádiz CF","CD Castellón","Celta Fortuna","AD Ceuta","Córdoba CF","SD Eibar","Eldense","Girona FC","Granada CF","UD Las Palmas","CD Leganés","RCD Mallorca","Real Oviedo","Real Sociedad B","CE Sabadell","Sporting Gijón","CD Tenerife","Real Valladolid"];
-function forumSubforumLabel(sub){return laLigaTeams.includes(sub)?'Primera · '+sub:segundaTeams.includes(sub)?'Segunda · '+sub:sub}
+function forumSubforumLabel(sub){return laLigaTeams.includes(sub)?'Primera · '+sub:sub}
 const forumStructure={
- 'Fútbol':['General','Primera','Segunda','Copa del Rey',...laLigaTeams,...segundaTeams,'Premier League','Champions League','Europa League','Conference League','Nations League','Fútbol femenino','Selección masculina','Selección femenina','Selecciones','Fútbol internacional'],
+ 'Fútbol':['General','Primera','Segunda','Copa del Rey',...laLigaTeams,'Premier League','Champions League','Europa League','Conference League','Nations League','Fútbol femenino','Selección masculina','Selección femenina','Selecciones','Fútbol internacional'],
  
  'Mercado de fichajes':['Masculino · Primera División','Masculino · Segunda División','Masculino · Fútbol internacional','Femenino · Mercado de fichajes'],
  'Baloncesto':['General','NBA','NBA G League','WNBA','ACB','EuroLeague','EuroCup','Basketball Champions League (BCL)','FIBA Europe Cup','EuroLeague Women','EuroCup Women','Liga Femenina Endesa','Selección masculina','Selección femenina','Baloncesto internacional'],
@@ -788,8 +787,8 @@ function forumVisibleSubforums(sport){
  // Los clubes aparecen al final del listado de subcategorías de Fútbol.
  const items=[...new Set(forumStructure[sport]||['General'])];
  if(sport==='Fútbol'){
-  const clubs=items.filter(item=>laLigaTeams.includes(item)||segundaTeams.includes(item));
-  return [...items.filter(item=>!laLigaTeams.includes(item)&&!segundaTeams.includes(item)),...clubs];
+  const clubs=items.filter(item=>laLigaTeams.includes(item));
+  return [...items.filter(item=>!laLigaTeams.includes(item)),...clubs];
  }
  return items;
 }
@@ -1355,7 +1354,7 @@ function createForumAuthorCard(post){
  card.append(avatar,name,caption,total,totalLabel,rankLabel,rankCaption,progress);return card;
 }
 function getBotBody(content){const lines=String(content||'').split('\n');const title=(lines.shift()||'').trim();if((lines[0]||'').trim()===title)lines.shift();return lines.join('\n').replace('\n\n— ALLSPORTS Bot · Datos: ESPN','').trim();}
-function forumSubforumMatches(sport,filter,actual){if(filter==='Todos')return true;if(sport==='Fútbol'){if(filter==='Primera')return ['Primera','La Liga','Primera División'].includes(actual)||laLigaTeams.includes(actual);if(filter==='Segunda')return ['Segunda','Segunda División'].includes(actual)||segundaTeams.includes(actual);if(filter==='Selecciones')return ['Selecciones','Selección masculina','Selección femenina'].includes(actual);if(filter==='Femenino')return ['Fútbol femenino','Selección femenina'].includes(actual);if(filter==='General')return actual==='General';}return actual===filter;}
+function forumSubforumMatches(sport,filter,actual){if(filter==='Todos')return true;if(sport==='Fútbol'){if(filter==='Primera')return ['Primera','La Liga','Primera División'].includes(actual)||laLigaTeams.includes(actual);if(filter==='Segunda')return ['Segunda','Segunda División'].includes(actual);if(filter==='Selecciones')return ['Selecciones','Selección masculina','Selección femenina'].includes(actual);if(filter==='Femenino')return ['Fútbol femenino','Selección femenina'].includes(actual);if(filter==='General')return actual==='General';}return actual===filter;}
 function renderForumTopics(){
  forumTopics.replaceChildren();
  const q=forumSearchQuery.trim().toLocaleLowerCase('es');
