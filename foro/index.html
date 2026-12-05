@@ -485,6 +485,57 @@ footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-s
  .forum-author-rank,.forum-reply-author-rank{font-size:14px!important;padding:4px 10px!important}
 }
 
+
+/* Corrección definitiva: cada ficha ocupa la columna derecha de su propio mensaje */
+.forum-post-layout{
+ display:grid!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ grid-template-columns:minmax(0,1fr) 225px!important;
+ grid-template-areas:none!important;
+ gap:14px!important;
+ align-items:start!important;
+}
+.forum-post-layout>.forum-post{
+ grid-column:1!important;
+ grid-row:1!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
+.forum-post-layout>.forum-author-card{
+ grid-area:auto!important;
+ grid-column:2!important;
+ grid-row:1!important;
+ position:static!important;
+ align-self:start!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ margin:0!important;
+}
+.forum-reply-layout{
+ display:grid!important;
+ width:100%!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+ grid-template-columns:minmax(0,1fr) 225px!important;
+ grid-template-areas:'message author'!important;
+ gap:14px!important;
+ align-items:start!important;
+}
+.forum-reply-main{grid-area:message!important;min-width:0!important;width:100%!important;box-sizing:border-box!important}
+.forum-reply-author-card{grid-area:author!important;align-self:start!important;width:100%!important;min-width:0!important;box-sizing:border-box!important;margin:0!important}
+@media(max-width:850px){
+ .forum-post-layout{grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .forum-post-layout>.forum-post{grid-column:1!important;grid-row:2!important}
+ .forum-post-layout>.forum-author-card{grid-column:1!important;grid-row:1!important;width:100%!important}
+ .forum-reply-layout{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:'author' 'message'!important;gap:10px!important}
+ .forum-reply-main{grid-column:1!important;grid-row:2!important}
+ .forum-reply-author-card{grid-column:1!important;grid-row:1!important;width:100%!important}
+}
+
 </style></head>
 <body>
 <header><div class="wrap top"><a class="logo" href="../"><i>◆</i> ALLSPORTS</a><nav aria-label="Navegación"><a class="news-nav" href="../">INICIO</a><a class="news-nav active" href="./">FORO</a><a href="../#noticias" class="news-nav">NOTICIAS</a><a href="../#comunidad" class="nav-cta">ÚNETE ↗</a></nav></div></header>
